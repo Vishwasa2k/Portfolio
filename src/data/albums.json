@@ -1,56 +1,13 @@
 [
   {
-    "slug": "automotive",
-    "title": "Automotive",
-    "group": "photo",
-    "description": "Cars, details and light.",
-    "cover": "auto-01"
-  },
-  {
-    "slug": "formula-student",
-    "title": "Formula Student",
-    "group": "photo",
-    "description": "Building and racing the car.",
-    "cover": "fs-01"
-  },
-  {
-    "slug": "celebrations",
-    "title": "Celebrations",
-    "group": "photo",
-    "description": "Family, festivals and ethnic wear.",
-    "cover": "cel-01"
-  },
-  {
-    "slug": "portraits",
-    "title": "Portraits",
-    "group": "photo",
-    "description": "",
-    "cover": "por-01"
-  },
-  {
-    "slug": "gothenburg",
-    "title": "Gothenburg",
-    "group": "photo",
-    "description": "",
-    "cover": "got-01"
-  },
-  {
-    "slug": "berlin",
-    "title": "Berlin",
-    "group": "photo",
-    "description": "",
-    "cover": "ber-01"
-  },
-  {
-    "slug": "bangalore",
-    "title": "Bangalore",
-    "group": "photo",
-    "description": "",
-    "cover": "blr-01"
-  },
-  {
     "slug": "automobiles",
     "title": "Automobiles",
+    "group": "photo",
+    "description": ""
+  },
+  {
+    "slug": "aviation",
+    "title": "Aviation",
     "group": "photo",
     "description": ""
   },
@@ -62,7 +19,7 @@
   },
   {
     "slug": "campaigns",
-    "title": "campaigns",
+    "title": "Campaigns",
     "group": "photo",
     "description": ""
   },
@@ -79,14 +36,14 @@
     "description": ""
   },
   {
-    "slug": "cover",
-    "title": "Cover",
+    "slug": "formula-student",
+    "title": "Formula Student",
     "group": "photo",
-    "description": ""
+    "description": "Building and racing the car."
   },
   {
-    "slug": "portfolio",
-    "title": "Portfolio",
+    "slug": "italy",
+    "title": "Italy",
     "group": "photo",
     "description": ""
   },
