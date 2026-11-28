@@ -85,6 +85,12 @@
     "description": ""
   },
   {
+    "slug": "portfolio",
+    "title": "Portfolio",
+    "group": "photo",
+    "description": ""
+  },
+  {
     "slug": "renders",
     "title": "3D Renders",
     "group": "video",
