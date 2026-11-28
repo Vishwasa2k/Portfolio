@@ -61,6 +61,8 @@ Then publish: `git add .`, `git commit -m "Update photos"`, `git push`.
 
 Home page: make a folder called `Home` inside your top folder and put copies of the photos you want on the home page in it. Sync adds them; delete a copy to take it off. The Home folder never shows as an album. (Without a Home folder, the home page falls back to photos marked `"featured": true`, then to everything.)
 
+Your folders are the menu: each folder inside the top folder is an album, named and ordered like the folders. To set your own order, start folder names with a number (`01 Formula Student`, `02 Automobiles`); the number is hidden on the site. Folders with "film" in the name (`BW Film`, `Colour film`) mark all their photos as film. A loose `profile.jpg` next to the album folders becomes the About page photo; other loose files are ignored.
+
 Rules:
 - Always sync the same top folder you imported from. Pointing at one album folder (`...\Portraits`) only syncs that album.
 - Film: anything inside a `Film` / `35mm` / `120` folder, or a folder named after a stock (`Portra 400`, `Cinestill 800T`), is marked film, with the stock taken from the folder name.

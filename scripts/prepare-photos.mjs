@@ -27,6 +27,7 @@ const PENDING = path.join('out', 'pending-deletes.json');
 const OUT = 'out';
 const MANIFEST = 'src/data/photos.json';
 const ALBUMS = 'src/data/albums.json';
+const SITE = 'src/data/site.json';
 const MAX_EDGE = 2400;
 const QUALITY = 82;
 const EXT = new Set(['.jpg', '.jpeg', '.png', '.tif', '.tiff', '.webp']);
@@ -50,17 +51,36 @@ const albums = JSON.parse(fs.readFileSync(ALBUMS, 'utf8'));
 const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
   d.isDirectory() ? walk(path.join(dir, d.name)) : [path.join(dir, d.name)]);
 
-// Which folders are albums? Normally every folder inside IN. But if IN itself holds photos,
-// or is named like an existing album (e.g. you pointed at "...\Portraits"), IN is the album.
-const knownSlugs = new Set(albums.map((a) => a.slug));
+// Which folders are albums?
+// - Normally every folder inside IN is an album (loose files next to them are ignored,
+//   except one named "profile"/"portrait"/"about", which becomes the About page photo).
+// - If IN has no album sub-folders (only photos, or only Film/stock sub-folders), IN itself
+//   is a single album - e.g. you pointed at "...\Portraits".
 const isImage = (f) => EXT.has(path.extname(f).toLowerCase());
+const isFilmFolder = (n) => FILM_WORD.test(n) || STOCK_WORD.test(n);
 const inName = path.basename(path.resolve(IN));
 const topEntries = fs.readdirSync(IN, { withFileTypes: true });
-const singleAlbum = topEntries.some((d) => d.isFile() && isImage(d.name)) || knownSlugs.has(slugify(inName));
-const albumRoots = singleAlbum
-  ? [[inName, IN]]
-  : topEntries.filter((d) => d.isDirectory()).map((d) => [d.name, path.join(IN, d.name)]);
+const topDirs = topEntries.filter((d) => d.isDirectory()).map((d) => d.name)
+  .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+const topImages = topEntries.filter((d) => d.isFile() && isImage(d.name)).map((d) => d.name);
+const singleAlbum = topDirs.length === 0 || topDirs.every(isFilmFolder);
+const albumRoots = singleAlbum ? [[inName, IN]] : topDirs.map((d) => [d, path.join(IN, d)]);
 if (singleAlbum) console.log(`Importing "${inName}" as one album.\n`);
+
+// Loose photos next to album folders
+let portraitFile = null;
+if (!singleAlbum) {
+  for (const f of topImages) {
+    if (/^(profile|portrait|about|me)$/i.test(path.parse(f).name)) portraitFile = path.join(IN, f);
+    else console.log(`(ignored loose file ${f} - put it inside an album folder to show it)`);
+  }
+}
+
+// Folder names: an optional number prefix sets the menu order and is hidden ("01 Formula Student")
+const cleanName = (n) => n.replace(/^\d+[\s._-]+/, '').trim();
+const albumSlugFor = (n) => (/^home[\s_-]*(page)?$/i.test(cleanName(n)) ? 'home' : slugify(cleanName(n)));
+// An album folder whose own name says film (BW Film, Colour film, 35mm...) makes all its photos film
+const FILM_ALBUM = /\bfilm\b|\b35mm\b|\b120\b|analog/i;
 
 // Gather jobs
 const jobs = [];
@@ -72,7 +92,11 @@ for (const [folder, albumDir] of albumRoots) {
     const segs = path.relative(albumDir, path.dirname(file)).split(path.sep).filter(Boolean);
     const filmIdx = segs.findIndex((s) => FILM_WORD.test(s) || STOCK_WORD.test(s));
     let medium = 'digital', stock = '';
-    if (filmIdx >= 0) {
+    if (FILM_ALBUM.test(folder) || STOCK_WORD.test(folder)) {
+      medium = 'film';
+      const stockSeg = [folder, ...segs].find((s) => STOCK_WORD.test(s));
+      stock = stockSeg ? titleCase(cleanName(stockSeg)) : '';
+    } else if (filmIdx >= 0) {
       medium = 'film';
       const stockSeg = segs.slice(filmIdx).find((s) => STOCK_WORD.test(s));
       stock = stockSeg ? titleCase(stockSeg) : '';
@@ -100,11 +124,13 @@ let added = 0, skipped = 0;
 const newAlbums = [];
 const scanned = new Set();
 
+const folderOrder = [];
 for (const { folder, file, segs, medium, stock } of jobs) {
-  const slug = /^home[\s_-]*(page)?$/i.test(folder.trim()) ? 'home' : slugify(folder);
+  const slug = albumSlugFor(folder);
+  if (!folderOrder.includes(slug)) folderOrder.push(slug);
   if (!albumBySlug.has(slug)) {
     const isHome = slug === 'home';
-    const album = { slug, title: folder, group: isHome ? 'home' : 'photo', description: '' };
+    const album = { slug, title: cleanName(folder), group: isHome ? 'home' : 'photo', description: '' };
     const firstVideo = albums.findIndex((a) => a.group === 'video');
     albums.splice(firstVideo < 0 ? albums.length : firstVideo, 0, album);
     albumBySlug.set(slug, album);
@@ -115,7 +141,17 @@ for (const { folder, file, segs, medium, stock } of jobs) {
   const name = slugify([...segs, path.parse(file).name].join('-'));
   const id = `${slug}--${name}`;
   scanned.add(id);
-  if (existing.has(id)) { skipped++; continue; }
+  if (existing.has(id)) {
+    // Already on the site. If its folder now says film, update the entry (no re-upload needed).
+    const e = manifest.find((p) => p.id === id);
+    if (medium === 'film' && e.medium !== 'film') {
+      const ratio = Math.max(e.w, e.h) / Math.min(e.w, e.h);
+      Object.assign(e, { medium: 'film', format: ratio < 1.4 ? '120' : '35mm', stock: e.stock || stock, camera: e.camera ?? '' });
+      if (!e.camera && e.format === '35mm') e.camera = FILM_CAMERA;
+    }
+    skipped++;
+    continue;
+  }
 
   const rel = `${slug}/${name}.jpg`;
   const dest = path.join(OUT, rel);
@@ -143,6 +179,21 @@ for (const { folder, file, segs, medium, stock } of jobs) {
   existing.add(id);
   added++;
   console.log(`ok  ${rel}${medium === 'film' ? `  [film ${entry.format}${stock ? ', ' + stock : ''}]` : ''}`);
+}
+
+// About page photo (a loose "profile.jpg" next to the album folders)
+if (portraitFile) {
+  fs.mkdirSync(OUT, { recursive: true });
+  await sharp(portraitFile).rotate()
+    .resize({ width: 1400, height: 1400, fit: 'inside', withoutEnlargement: true })
+    .jpeg({ quality: QUALITY, mozjpeg: true })
+    .toFile(path.join(OUT, 'profile.jpg'));
+  const site = JSON.parse(fs.readFileSync(SITE, 'utf8'));
+  if (site.portrait !== 'profile.jpg') {
+    site.portrait = 'profile.jpg';
+    fs.writeFileSync(SITE, JSON.stringify(site, null, 2) + '\n');
+  }
+  console.log(`About page photo: ${path.basename(portraitFile)}`);
 }
 
 // --sync: anything on the site that is no longer in the folders gets removed
@@ -184,6 +235,17 @@ if (SYNC) {
 }
 
 fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
+
+// Full sync: the photo albums are exactly your folders, in folder order. Video albums are kept.
+if (SYNC && !singleAlbum) {
+  const used = new Set(manifest.map((p) => p.album));
+  const titles = new Map(jobs.map((j) => [albumSlugFor(j.folder), cleanName(j.folder)]));
+  const photoAlbums = folderOrder.filter((sl) => sl !== 'home')
+    .map((sl) => ({ ...albumBySlug.get(sl), title: titles.get(sl), group: 'photo' }));
+  const rest = albums.filter((a) => a.group === 'video' || (a.group === 'home' && used.has('home')));
+  albums.length = 0;
+  albums.push(...photoAlbums, ...rest);
+}
 fs.writeFileSync(ALBUMS, JSON.stringify(albums, null, 2) + '\n');
 
 console.log(`\n${added} photos added, ${skipped} already on the site${SYNC ? `, ${removed.length} removed` : ''}.`);
