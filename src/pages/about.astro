@@ -5,18 +5,26 @@ import site from '../data/site.json';
 
 const s = site as Record<string, string>;
 const portrait = s.portrait ? imageUrl(s.portrait) : '';
+const paragraphs = (s.about ?? '').split(/\n\s*\n/).filter(Boolean);
+const links = [
+  s.email && { label: 'Email', value: s.email, href: `mailto:${s.email}` },
+  s.instagram && { label: 'Instagram', value: '@' + s.instagram.replace(/\/$/, '').split('/').pop(), href: s.instagram },
+  s.behance && { label: 'Behance', value: 'Portfolio', href: s.behance },
+].filter(Boolean) as { label: string; value: string; href: string }[];
 ---
-<Base title="About / Contact">
-  <h1 class="page-title">About / Contact</h1>
+<Base title="About" section="about">
   <div class:list={['about', { 'has-portrait': !!portrait }]}>
-    {portrait && <img src={portrait} alt={site.name} />}
+    {portrait && <img src={portrait} alt={site.name} draggable="false" />}
     <div>
-      <p>{site.about}</p>
-      <p class="contact-line">
-        <a href={`mailto:${site.email}`}>{site.email}</a>
-        {s.instagram && <> &nbsp;/&nbsp; <a href={s.instagram} target="_blank" rel="noopener">Instagram</a></>}
-        {s.behance && <> &nbsp;/&nbsp; <a href={s.behance} target="_blank" rel="noopener">Behance</a></>}
-      </p>
+      <h1>Hi, I'm<br />{site.name.split(' ')[0]}.</h1>
+      {paragraphs.map((p, i) => <p class={i === 0 ? 'lede' : ''}>{p}</p>)}
+      <div class="about-links">
+        {links.map((l) => (
+          <a href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noopener">
+            <span>{l.label}</span><span class="mono">{l.value}</span>
+          </a>
+        ))}
+      </div>
     </div>
   </div>
 </Base>
