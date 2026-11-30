@@ -13,6 +13,11 @@
 //   Exports\Berlin\Portra 400\scan12.jpg             -> film too (a film stock name in the path counts)
 // Anything else is treated as digital. Sub-folders that aren't film are fine and are ignored.
 //
+// Design & Motion: a folder called "Design" (or "Design & Motion") holds the albums for that page,
+// one sub-folder each (Graphic Design, Videos, 3D Renders...). Besides images they can hold:
+//   video files (.mp4 .webm .mov)         - a same-named image next to it is used as the thumbnail
+//   YouTube/Vimeo shortcuts (.url files)  - drag the link from the browser into the folder
+//
 // Then run:  npm run upload
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +36,10 @@ const SITE = 'src/data/site.json';
 const MAX_EDGE = 2400;
 const QUALITY = 82;
 const EXT = new Set(['.jpg', '.jpeg', '.png', '.tif', '.tiff', '.webp']);
+const VIDEO_EXT = new Set(['.mp4', '.webm', '.mov', '.m4v']);
+const LINK_EXT = new Set(['.url', '.webloc']);
+const PLACEHOLDER = '/video-placeholder.svg';
+const DESIGN_DIR = /^(design|design\s*(&|and)\s*motion|motion\s*(&|and)\s*design)$/i;
 const FILM_CAMERA = 'Nikon F3 + 50mm f/1.8'; // default camera for 35mm film; edit afterwards if different
 
 // A folder counts as film if it is called film/analog/35mm/120, or names a film stock.
@@ -64,7 +73,14 @@ const topDirs = topEntries.filter((d) => d.isDirectory()).map((d) => d.name)
   .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
 const topImages = topEntries.filter((d) => d.isFile() && isImage(d.name)).map((d) => d.name);
 const singleAlbum = topDirs.length === 0 || topDirs.every(isFilmFolder);
-const albumRoots = singleAlbum ? [[inName, IN]] : topDirs.map((d) => [d, path.join(IN, d)]);
+const sortNames = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+const subDirs = (dir) => fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort(sortNames);
+const designDir = singleAlbum ? null : topDirs.find((d) => DESIGN_DIR.test(d.replace(/^\d+[\s._-]+/, '').trim()));
+const albumRoots = singleAlbum
+  ? [[inName, IN, 'photo']]
+  : topDirs.flatMap((d) => d === designDir
+      ? subDirs(path.join(IN, d)).map((sd) => [sd, path.join(IN, d, sd), 'design'])
+      : [[d, path.join(IN, d), 'photo']]);
 if (singleAlbum) console.log(`Importing "${inName}" as one album.\n`);
 
 // Loose photos next to album folders
@@ -85,10 +101,17 @@ const FILM_ALBUM = /\bfilm\b|\b35mm\b|\b120\b|analog/i;
 // Gather jobs
 const jobs = [];
 let rawSkipped = 0;
-for (const [folder, albumDir] of albumRoots) {
-  for (const file of walk(albumDir).sort()) {
+const stem = (f) => path.join(path.dirname(f), path.parse(f).name).toLowerCase();
+for (const [folder, albumDir, group] of albumRoots) {
+  const files = walk(albumDir).sort();
+  // images that share a name with a video or link are its thumbnail, not separate items
+  const mediaStems = new Set(files.filter((f) => VIDEO_EXT.has(path.extname(f).toLowerCase()) || LINK_EXT.has(path.extname(f).toLowerCase())).map(stem));
+  const posterFor = (f) => files.find((x) => EXT.has(path.extname(x).toLowerCase()) && stem(x) === stem(f)) ?? null;
+  for (const file of files) {
     const ext = path.extname(file).toLowerCase();
-    if (!EXT.has(ext)) { if (/\.(nef|cr2|cr3|arw|raf|dng|orf|rw2)$/i.test(file)) rawSkipped++; continue; }
+    const kind = VIDEO_EXT.has(ext) ? 'video' : LINK_EXT.has(ext) ? 'link' : EXT.has(ext) ? 'image' : null;
+    if (!kind) { if (/\.(nef|cr2|cr3|arw|raf|dng|orf|rw2)$/i.test(file)) rawSkipped++; continue; }
+    if (kind === 'image' && mediaStems.has(stem(file))) continue;
     const segs = path.relative(albumDir, path.dirname(file)).split(path.sep).filter(Boolean);
     const filmIdx = segs.findIndex((s) => FILM_WORD.test(s) || STOCK_WORD.test(s));
     let medium = 'digital', stock = '';
@@ -101,7 +124,8 @@ for (const [folder, albumDir] of albumRoots) {
       const stockSeg = segs.slice(filmIdx).find((s) => STOCK_WORD.test(s));
       stock = stockSeg ? titleCase(stockSeg) : '';
     }
-    jobs.push({ folder, file, segs, medium, stock });
+    if (kind !== 'image' || group === 'design') { medium = 'digital'; stock = ''; }
+    jobs.push({ folder, file, segs, medium, stock, kind, group, poster: kind === 'image' ? null : posterFor(file) });
   }
 }
 if (!jobs.length) {
@@ -125,14 +149,15 @@ const newAlbums = [];
 const scanned = new Set();
 
 const folderOrder = [];
-for (const { folder, file, segs, medium, stock } of jobs) {
-  const slug = albumSlugFor(folder);
+for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
+  let slug = albumSlugFor(folder);
+  // a design album may not share a name with a photo album
+  if (group === 'design' && jobs.some((j) => j.group === 'photo' && albumSlugFor(j.folder) === slug)) slug = `design-${slug}`;
   if (!folderOrder.includes(slug)) folderOrder.push(slug);
   if (!albumBySlug.has(slug)) {
     const isHome = slug === 'home';
-    const album = { slug, title: cleanName(folder), group: isHome ? 'home' : 'photo', description: '' };
-    const firstVideo = albums.findIndex((a) => a.group === 'video');
-    albums.splice(firstVideo < 0 ? albums.length : firstVideo, 0, album);
+    const album = { slug, title: cleanName(folder), group: isHome ? 'home' : group, description: '' };
+    albums.push(album);
     albumBySlug.set(slug, album);
     newAlbums.push(folder);
   }
@@ -150,6 +175,36 @@ for (const { folder, file, segs, medium, stock } of jobs) {
       if (!e.camera && e.format === '35mm') e.camera = FILM_CAMERA;
     }
     skipped++;
+    continue;
+  }
+
+  if (kind !== 'image') {
+    const entry = { id, type: 'video', file: PLACEHOLDER, w: 1600, h: 900, album: slug, tags: [], title: titleCase(path.parse(file).name) };
+    if (kind === 'video') {
+      entry.video = `${slug}/${name}${path.extname(file).toLowerCase()}`;
+      fs.mkdirSync(path.join(OUT, slug), { recursive: true });
+      fs.copyFileSync(file, path.join(OUT, entry.video));
+    } else {
+      const text = fs.readFileSync(file, 'utf8');
+      const url = (text.match(/^URL=(.+)$/m)?.[1] ?? text.match(/<string>(https?:[^<]+)<\/string>/)?.[1] ?? '').trim();
+      if (!url) { console.warn(`!!  no link found in ${file}`); continue; }
+      entry.embed = url;
+      const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
+      if (yt && !poster) Object.assign(entry, { file: `https://img.youtube.com/vi/${yt[1]}/hqdefault.jpg`, w: 480, h: 360 });
+    }
+    if (poster) {
+      entry.file = `${slug}/${name}-thumb.jpg`;
+      const info = await sharp(poster).rotate()
+        .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: QUALITY, mozjpeg: true }).toFile(path.join(OUT, entry.file));
+      Object.assign(entry, { w: info.width, h: info.height });
+    } else if (entry.file === PLACEHOLDER) {
+      console.log(`    (tip: put an image called "${path.parse(file).name}.jpg" next to ${path.basename(file)} to use as its thumbnail)`);
+    }
+    manifest.push(entry);
+    existing.add(id);
+    added++;
+    console.log(`ok  ${entry.video ?? entry.embed}  [${kind}]`);
     continue;
   }
 
@@ -201,9 +256,14 @@ let removed = [];
 if (SYNC) {
   const inSlug = /^home[\s_-]*(page)?$/i.test(inName.trim()) ? 'home' : slugify(inName);
   const scopeAlbums = singleAlbum ? new Set([inSlug]) : null; // null = every photo album
+  // Full sync manages photo albums (and Design & Motion only when a Design folder exists)
+  const groupOf = (slug) => albumBySlug.get(slug)?.group ?? 'photo';
+  const managed = (p) => {
+    const g = groupOf(p.album);
+    return g === 'design' || g === 'video' ? !!designDir : true;
+  };
   const inScope = (p) =>
-    p.type !== 'video' && !p.video && !p.embed && !p.file.startsWith('sample/') &&
-    (scopeAlbums ? scopeAlbums.has(p.album) : true);
+    !p.file.startsWith('sample/') && (scopeAlbums ? scopeAlbums.has(p.album) : managed(p));
   const scope = manifest.filter(inScope);
   removed = scope.filter((p) => !scanned.has(p.id));
 
@@ -227,24 +287,32 @@ if (SYNC) {
   if (removed.length) {
     const gone = new Set(removed.map((p) => p.id));
     for (let i = manifest.length - 1; i >= 0; i--) if (gone.has(manifest[i].id)) manifest.splice(i, 1);
-    for (const p of removed) fs.rmSync(path.join(OUT, p.file), { force: true });
+    const keysOf = (p) => [p.file, p.video].filter((k) => k && !/^(https?:)?\//.test(k));
+    for (const p of removed) for (const k of keysOf(p)) fs.rmSync(path.join(OUT, k), { force: true });
     const pending = fs.existsSync(PENDING) ? JSON.parse(fs.readFileSync(PENDING, 'utf8')) : [];
     fs.mkdirSync(OUT, { recursive: true });
-    fs.writeFileSync(PENDING, JSON.stringify([...new Set([...pending, ...removed.map((p) => p.file)])], null, 2));
+    fs.writeFileSync(PENDING, JSON.stringify([...new Set([...pending, ...removed.flatMap(keysOf)])], null, 2));
   }
 }
 
 fs.writeFileSync(MANIFEST, JSON.stringify(manifest, null, 2) + '\n');
 
-// Full sync: the photo albums are exactly your folders, in folder order. Video albums are kept.
+// Full sync: the albums are exactly your folders, in folder order.
+// Design & Motion albums follow the Design folder if there is one; otherwise they're left as they are.
 if (SYNC && !singleAlbum) {
   const used = new Set(manifest.map((p) => p.album));
-  const titles = new Map(jobs.map((j) => [albumSlugFor(j.folder), cleanName(j.folder)]));
-  const photoAlbums = folderOrder.filter((sl) => sl !== 'home')
-    .map((sl) => ({ ...albumBySlug.get(sl), title: titles.get(sl), group: 'photo' }));
-  const rest = albums.filter((a) => a.group === 'video' || (a.group === 'home' && used.has('home')));
+  const titles = new Map();
+  for (const j of jobs) {
+    let sl = albumSlugFor(j.folder);
+    if (j.group === 'design' && jobs.some((k) => k.group === 'photo' && albumSlugFor(k.folder) === sl)) sl = `design-${sl}`;
+    titles.set(sl, [cleanName(j.folder), j.group]);
+  }
+  const fromFolders = (g) => folderOrder.filter((sl) => sl !== 'home' && titles.get(sl)?.[1] === g)
+    .map((sl) => ({ ...albumBySlug.get(sl), title: titles.get(sl)[0], group: g }));
+  const design = designDir ? fromFolders('design') : albums.filter((a) => a.group === 'design' || a.group === 'video');
+  const home = albums.filter((a) => a.group === 'home' && used.has('home'));
   albums.length = 0;
-  albums.push(...photoAlbums, ...rest);
+  albums.push(...fromFolders('photo'), ...design, ...home);
 }
 fs.writeFileSync(ALBUMS, JSON.stringify(albums, null, 2) + '\n');
 

@@ -1,6 +1,6 @@
 # Photography portfolio (Astro)
 
-Minimal gallery site with a side panel (Photography and Video albums, About / Contact), a home page of featured work, film badges and an All / Film / Digital filter inside photo albums, and video albums that play your own clips or YouTube/Vimeo links. Photos and videos are served from Cloudflare R2; the site itself is code only and deploys from GitHub.
+Portfolio with two album pages - **Photography** (the home page) and **Design & Motion** - plus **About**. Albums show as large tiles; each opens into a grid with a full-screen viewer. Film photos carry a 35MM / 120 badge and albums with both media get an All / Film / Digital filter. Photos and videos are served from Cloudflare R2; the site itself is code only and deploys from GitHub.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ With `PUBLIC_IMAGE_BASE` empty it shows the placeholder images in `public/sample
 | `src/data/albums.json` | Albums. `group` is `photo` or `video` (decides which menu it sits under); order in the file = order in the menu |
 | `src/data/photos.json` | Every photo and video: album, medium, film stock, camera |
 
-A photo has one primary `album` and an optional `tags` list of other album slugs. It appears in all of them, with no duplicate files. `medium` is `film` or `digital`. Film photos get the amber format badge (35MM / 120) and their stock and camera in the enlarged view. Photos with `"featured": true` make up the home page, in the order they appear in the file. Videos never appear on the home page.
+A photo has one primary `album` and an optional `tags` list of other album slugs. It appears in all of them, with no duplicate files. `medium` is `film` or `digital`. Film photos get the amber format badge (35MM / 120) and their stock and camera in the enlarged view.
 
 ## Adding videos
 
@@ -55,11 +55,13 @@ That one command:
 - adds new photos (resized, listed in `photos.json`, uploaded to R2),
 - removes photos you deleted from the folders, from both the site and R2,
 - moves photos you moved to another album folder,
-- leaves videos and everything else you set by hand (featured, titles, stocks) alone.
+- leaves everything you set by hand (titles, stocks, subtitles) alone.
 
 Then publish: `git add .`, `git commit -m "Update photos"`, `git push`.
 
-Home page: make a folder called `Home` inside your top folder and put copies of the photos you want on the home page in it. Sync adds them; delete a copy to take it off. The Home folder never shows as an album. (Without a Home folder, the home page falls back to photos marked `"featured": true`, then to everything.)
+Design & Motion: put a folder called `Design` (or `Design & Motion`) inside the top folder, with one sub-folder per album (`Graphic Design`, `Videos`, `3D Renders`). They can hold images, video files (`.mp4`, `.webm`, `.mov`) and YouTube/Vimeo links (drag the link from your browser into the folder to make a `.url` shortcut). An image with the same name as a video (`intro.mp4` + `intro.jpg`) becomes its thumbnail. Until a Design folder exists, that page shows the albums in `albums.json` as "coming soon".
+
+Album tiles: a photo named `cover` in an album folder becomes that album's tile image; otherwise the first photo is used. A `subtitle` in `albums.json` adds a line under the tile title, and `description` adds an intro line on the album page.
 
 Your folders are the menu: each folder inside the top folder is an album, named and ordered like the folders. To set your own order, start folder names with a number (`01 Formula Student`, `02 Automobiles`); the number is hidden on the site. Folders with "film" in the name (`BW Film`, `Colour film`) mark all their photos as film. A loose `profile.jpg` next to the album folders becomes the About page photo; other loose files are ignored.
 
@@ -67,11 +69,9 @@ Rules:
 - Always sync the same top folder you imported from. Pointing at one album folder (`...\Portraits`) only syncs that album.
 - Film: anything inside a `Film` / `35mm` / `120` folder, or a folder named after a stock (`Portra 400`, `Cinestill 800T`), is marked film, with the stock taken from the folder name.
 - If a sync would remove more than 20 photos (or 30% of them), it lists them and asks you to type `yes` first. An empty or wrong folder never removes anything.
-- A photo moved to another album loses its `"featured"` mark; set it again if needed.
 
 ### Manual steps (if you prefer)
 - `npm run photos -- "F:\Website\Portfolio"` only adds new photos; `npm run upload` uploads them.
-- Home page: use a `Home` folder (above), or set `"featured": true` in `photos.json`.
 - Album names and menu order: `albums.json`. Albums with no photos are hidden automatically.
 
 ## Adding videos
@@ -105,7 +105,7 @@ Each batch (no renaming needed):
 2. Film: anything inside a folder called `Film` (or 35mm / 120 / Analog), or a folder named after a stock (`Portra 400`, `Cinestill 800T`, `Velvia 50`...), is marked as film. The stock name is taken from the folder. Everything else is digital.
 3. `npm run photos -- "D:\Exports"` (or put the folders in `incoming/` and run `npm run photos`). Folder names become album names, new albums are created automatically, and every photo is added to `photos.json`. The first real batch removes the placeholder samples. Running it again only adds photos that are new.
 4. `npm run upload` - sends `out/` to R2. Already-uploaded files are skipped.
-5. In `photos.json`, set `"featured": true` on the photos for the home page (until you do, the home page shows everything). In `albums.json`, reorder or rename albums, or move one to `"group": "video"`.
+5. In `albums.json`, add a `subtitle` or `description` to an album if you like.
 6. `git add .`, `git commit`, `git push`. Empty `out/` when you like.
 
 Albums with no photos are hidden from the menu automatically.
@@ -140,7 +140,7 @@ Each batch:
 1. Export from Lightroom into `incoming/<album>/digital/` or `incoming/<album>/film/`. For film, a subfolder named after the stock fills it in for you: `incoming/berlin/film/cinestill-800t/`. Folder names must match album slugs in `albums.json`.
 2. `npm run photos` - resizes into `out/` and adds the entries to `src/data/photos.json` (35mm vs 120 is guessed from the frame shape; check it).
 3. `npm run upload` - sends `out/` to R2. Already-uploaded files are skipped.
-4. In `photos.json`: set `"featured": true` on the photos for the home page, add titles if you like, and reorder entries to change the order on the site.
+4. In `photos.json`: add titles if you like, and reorder entries to change the order on the site.
 5. Empty `incoming/` and `out/`, then `git add .`, `git commit`, `git push`.
 
 ## Adding videos
@@ -184,10 +184,11 @@ Only the manifest and code go to GitHub. `incoming/` and `out/` are git-ignored.
 
 ## Structure
 
-    src/layouts/Base.astro        page shell, mobile menu, fonts
-    src/components/Sidebar.astro  side panel with album lists
+    src/layouts/Base.astro        header, footer, fonts
+    src/components/AlbumTiles.astro  album tiles for Photography and Design & Motion
     src/components/Gallery.astro  photo/video grid, film badge, filter, viewer
-    src/pages/index.astro         home page (featured items)
+    src/pages/index.astro         Photography (home page)
+    src/pages/design.astro        Design & Motion
     src/pages/albums/[slug].astro one page per album
     src/pages/about.astro
     scripts/prepare-photos.mjs    resize + manifest generator

@@ -49,21 +49,24 @@
     "description": ""
   },
   {
-    "slug": "renders",
+    "slug": "graphic-design",
+    "title": "Graphic Design",
+    "group": "design",
+    "subtitle": "Posters, identity, layouts",
+    "description": ""
+  },
+  {
+    "slug": "videos",
+    "title": "Videos",
+    "group": "design",
+    "subtitle": "Edits, reels, logo animations",
+    "description": ""
+  },
+  {
+    "slug": "3d-renders",
     "title": "3D Renders",
-    "group": "video",
-    "description": "Motorsport and product renders made in Blender."
-  },
-  {
-    "slug": "logo-animations",
-    "title": "Logo Animations",
-    "group": "video",
-    "description": "Intro and logo reveal animations."
-  },
-  {
-    "slug": "reels",
-    "title": "Reels & Edits",
-    "group": "video",
-    "description": "Short films, reels and edits."
+    "group": "design",
+    "subtitle": "Blender",
+    "description": ""
   }
 ]

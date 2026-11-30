@@ -1,14 +1,14 @@
 ---
 import '../styles/global.css';
-import Sidebar from '../components/Sidebar.astro';
 import site from '../data/site.json';
 
-interface Props { title?: string; description?: string; }
-const { title, description = site.tagline } = Astro.props;
+interface Props { title?: string; description?: string; section?: 'photo' | 'design' | 'about'; }
+const { title, description = site.tagline, section } = Astro.props;
 const pageTitle = title ? `${title} - ${site.name}` : `${site.name} - Photography`;
+const s = site as Record<string, string>;
 ---
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -16,32 +16,45 @@ const pageTitle = title ? `${title} - ${site.name}` : `${site.name} - Photograph
     <meta name="description" content={description} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#f3f0ea" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Fraunces:opsz,wght@9..144,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div class="mobile-bar">
-      <a href="/" class="brand">{site.name}</a>
-      <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="sidebar">Menu</button>
-    </div>
-    <Sidebar />
-    <div class="scrim" id="scrim"></div>
-    <main class="main"><slot /></main>
+    <header class="site-head">
+      <a href="/" class="wordmark">{site.name}<span class="dot" aria-hidden="true"></span></a>
+      <nav class="nav" aria-label="Main">
+        <a href="/" aria-current={section === 'photo' ? 'page' : undefined}>Photography</a>
+        <a href="/design" aria-current={section === 'design' ? 'page' : undefined}>Design &amp; Motion</a>
+        <a href="/about" aria-current={section === 'about' ? 'page' : undefined}>About</a>
+      </nav>
+    </header>
+
+    <main><slot /></main>
+
+    <footer class="site-foot mono">
+      <span>&copy; {new Date().getFullYear()} {site.name}</span>
+      <span>
+        {s.instagram && <a href={s.instagram} target="_blank" rel="noopener">Instagram</a>}
+        {s.instagram && s.email && <> &nbsp;/&nbsp; </>}
+        {s.email && <a href={`mailto:${s.email}`}>Email</a>}
+      </span>
+    </footer>
+
+    <button class="to-top" id="to-top" type="button" aria-label="Back to top">
+      <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6" /></svg>
+    </button>
 
     <script>
-      const btn = document.getElementById('menu-btn')!;
-      const setOpen = (open: boolean) => {
-        document.body.classList.toggle('nav-open', open);
-        btn.setAttribute('aria-expanded', String(open));
-      };
-      btn.addEventListener('click', () => setOpen(!document.body.classList.contains('nav-open')));
-      document.getElementById('scrim')!.addEventListener('click', () => setOpen(false));
-      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+      const top = document.getElementById('to-top')!;
+      const onScroll = () => top.classList.toggle('show', scrollY > 600);
+      addEventListener('scroll', onScroll, { passive: true }); onScroll();
+      top.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
 
       // Discourage saving photos: no right-click menu or dragging on images and videos
       const isMedia = (t: EventTarget | null) =>
-        t instanceof Element && !!t.closest('img, video, .item, .lb-stage');
+        t instanceof Element && !!t.closest('img, video, .item, .lb-stage, .tile');
       document.addEventListener('contextmenu', (e) => { if (isMedia(e.target)) e.preventDefault(); });
       document.addEventListener('dragstart', (e) => { if (isMedia(e.target)) e.preventDefault(); });
     </script>

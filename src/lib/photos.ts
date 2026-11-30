@@ -28,7 +28,10 @@ export interface Photo {
 export interface Album {
   slug: string;
   title: string;
-  group: 'photo' | 'video' | 'home';
+  /** photo = Photography page; design (or old 'video') = Design & Motion page; home = hidden */
+  group: 'photo' | 'design' | 'video' | 'home';
+  /** Optional short line under the title on the album tile */
+  subtitle?: string;
   description?: string;
   cover?: string;
 }
@@ -39,7 +42,8 @@ export const albums = albumsData as Album[];
 /** Where photos are served from: PUBLIC_IMAGE_BASE if set, otherwise "imageBase" in site.json. */
 const base = (import.meta.env.PUBLIC_IMAGE_BASE || (site as Record<string, string>).imageBase || '').replace(/\/$/, '');
 
-export const imageUrl = (file: string) => `${base}/${file.replace(/^\//, '')}`;
+export const imageUrl = (file: string) =>
+  /^https?:\/\//.test(file) || file.startsWith('/') ? file : `${base}/${file.replace(/^\//, '')}`;
 
 export const isVideo = (p: Photo) => p.type === 'video' || !!p.video || !!p.embed;
 export const isFilm = (p: Photo) => !isVideo(p) && p.medium === 'film';
@@ -52,7 +56,17 @@ export const photosInAlbum = (slug: string) =>
 export const visibleAlbums = () =>
   albums.filter((a) => a.group !== 'home' && photosInAlbum(a.slug).length > 0);
 
+export type Section = 'photo' | 'design';
+export const sectionOf = (a: Album): Section => (a.group === 'design' || a.group === 'video' ? 'design' : 'photo');
+
+/** Albums for a page, in menu order. Design & Motion also lists empty albums (shown as "coming soon"). */
+export const albumsFor = (section: Section) =>
+  albums.filter((a) => a.group !== 'home' && sectionOf(a) === section &&
+    (section === 'design' || photosInAlbum(a.slug).length > 0));
+
+/** Tile image: a file named "cover" in the album folder, else album.cover, else the first item. */
 export const coverFor = (album: Album) =>
+  photosInAlbum(album.slug).find((p) => /--cover$/.test(p.id)) ??
   photos.find((p) => p.id === album.cover) ?? photosInAlbum(album.slug)[0];
 
 export const mediumLabel = (p: Photo) =>

@@ -1,10 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import Gallery from '../components/Gallery.astro';
-import { homePhotos } from '../lib/photos';
+import AlbumTiles from '../components/AlbumTiles.astro';
 import site from '../data/site.json';
 ---
-<Base>
-  <h1 class="sr-only">{site.name} - {site.tagline}</h1>
-  <Gallery photos={homePhotos()} showFilter={false} />
+<Base section="photo" description={`${site.name} - photography on film and digital.`}>
+  <h1 class="sr-only">{site.name} - Photography</h1>
+  <AlbumTiles section="photo" />
 </Base>

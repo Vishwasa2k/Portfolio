@@ -1,16 +1,45 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Gallery from '../../components/Gallery.astro';
-import { visibleAlbums, photosInAlbum } from '../../lib/photos';
+import { albumsFor, sectionOf, photosInAlbum, isFilm, isVideo, type Album } from '../../lib/photos';
 
 export function getStaticPaths() {
-  return visibleAlbums().map((album) => ({ params: { slug: album.slug }, props: { album } }));
+  const all = [...albumsFor('photo'), ...albumsFor('design')].filter((a) => photosInAlbum(a.slug).length);
+  return all.map((album) => ({ params: { slug: album.slug }, props: { album } }));
 }
-const { album } = Astro.props;
+const { album } = Astro.props as { album: Album };
+const section = sectionOf(album);
 const list = photosInAlbum(album.slug);
+const film = list.filter(isFilm).length;
+const videos = list.filter(isVideo).length;
+
+const siblings = albumsFor(section).filter((a) => photosInAlbum(a.slug).length);
+const next = siblings[(siblings.findIndex((a) => a.slug === album.slug) + 1) % siblings.length];
+const backHref = section === 'design' ? '/design' : '/';
+const backLabel = section === 'design' ? 'Design & Motion' : 'Photography';
 ---
-<Base title={album.title} description={album.description}>
-  <h1 class="page-title">{album.title}</h1>
-  {album.description && <p class="page-sub">{album.description}</p>}
-  <Gallery photos={list} />
+<Base title={album.title} description={album.description || album.subtitle} section={section}>
+  <article class="album">
+    <header class="album-head">
+      <a class="back mono" href={backHref}>&larr; {backLabel}</a>
+      <h1>{album.title}</h1>
+      {(album.description || album.subtitle) && <p class="lede">{album.description || album.subtitle}</p>}
+      <div class="album-meta">
+        <span class="mono">
+          {list.length} {section === 'design' ? (list.length === 1 ? 'work' : 'works') : 'frames'}
+          {film > 0 && <> · <b>{film === list.length ? 'all on film' : `${film} on film`}</b></>}
+          {videos > 0 && section === 'photo' && <> · {videos} video</>}
+        </span>
+      </div>
+    </header>
+
+    <Gallery photos={list} />
+
+    {next && next.slug !== album.slug && (
+      <nav class="next-album" aria-label="Next album">
+        <span class="mono">Next album</span>
+        <a href={`/albums/${next.slug}`}>{next.title} &rarr;</a>
+      </nav>
+    )}
+  </article>
 </Base>
