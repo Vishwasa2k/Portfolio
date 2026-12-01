@@ -166,9 +166,11 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
   const name = slugify([...segs, path.parse(file).name].join('-'));
   const id = `${slug}--${name}`;
   scanned.add(id);
+  const order = path.parse(file).name.toLowerCase();
   if (existing.has(id)) {
     // Already on the site. If its folder now says film, update the entry (no re-upload needed).
     const e = manifest.find((p) => p.id === id);
+    e.order = order;
     if (medium === 'film' && e.medium !== 'film') {
       const ratio = Math.max(e.w, e.h) / Math.min(e.w, e.h);
       Object.assign(e, { medium: 'film', format: ratio < 1.4 ? '120' : '35mm', stock: e.stock || stock, camera: e.camera ?? '' });
@@ -179,7 +181,7 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
   }
 
   if (kind !== 'image') {
-    const entry = { id, type: 'video', file: PLACEHOLDER, w: 1600, h: 900, album: slug, tags: [], title: titleCase(path.parse(file).name) };
+    const entry = { id, type: 'video', file: PLACEHOLDER, w: 1600, h: 900, album: slug, tags: [], title: titleCase(path.parse(file).name), order };
     if (kind === 'video') {
       entry.video = `${slug}/${name}${path.extname(file).toLowerCase()}`;
       fs.mkdirSync(path.join(OUT, slug), { recursive: true });
@@ -223,7 +225,7 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
     continue;
   }
 
-  const entry = { id, file: rel, w: info.width, h: info.height, album: slug, tags: [], medium, title: '', featured: false };
+  const entry = { id, file: rel, w: info.width, h: info.height, album: slug, tags: [], medium, title: '', featured: false, order };
   if (medium === 'film') {
     const ratio = Math.max(info.width, info.height) / Math.min(info.width, info.height);
     entry.format = ratio < 1.4 ? '120' : '35mm';
