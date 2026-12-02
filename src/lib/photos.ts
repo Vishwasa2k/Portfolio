@@ -23,6 +23,8 @@ export interface Photo {
   video?: string;
   /** Or a YouTube / Vimeo link */
   embed?: string;
+  /** Sort key: the original file name (set by the photo sync) */
+  order?: string;
 }
 
 export interface Album {
@@ -49,8 +51,14 @@ export const isVideo = (p: Photo) => p.type === 'video' || !!p.video || !!p.embe
 export const isFilm = (p: Photo) => !isVideo(p) && p.medium === 'film';
 
 /** An item belongs to its primary album and to any album listed in tags. */
+const isCover = (p: Photo) => /--cover$/.test(p.id);
+const byName = (a: Photo, b: Photo) =>
+  Number(isCover(b)) - Number(isCover(a)) ||
+  (a.order ?? a.id).localeCompare(b.order ?? b.id, undefined, { numeric: true, sensitivity: 'base' });
+
+/** Items in an album: the "cover" photo first, then by file name (01_, 02_... works across Film sub-folders). */
 export const photosInAlbum = (slug: string) =>
-  photos.filter((p) => p.album === slug || p.tags.includes(slug));
+  photos.filter((p) => p.album === slug || p.tags.includes(slug)).sort(byName);
 
 /** Albums that have at least one photo or video (empty ones stay out of the menu). */
 export const visibleAlbums = () =>
