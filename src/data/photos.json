@@ -3471,13 +3471,10 @@
     "h": 2400,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "13",
-    "format": "35mm",
-    "stock": "Portraits",
-    "camera": "Nikon F3 + 50mm f/1.8"
+    "order": "13"
   },
   {
     "id": "portraits--17",
@@ -3486,13 +3483,10 @@
     "h": 1350,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "17",
-    "format": "35mm",
-    "stock": "Portraits",
-    "camera": "Nikon F3 + 50mm f/1.8"
+    "order": "17"
   },
   {
     "id": "portraits--18",
@@ -3501,13 +3495,10 @@
     "h": 2400,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "18",
-    "format": "35mm",
-    "stock": "Portraits",
-    "camera": "Nikon F3 + 50mm f/1.8"
+    "order": "18"
   },
   {
     "id": "portraits--24",
@@ -3516,13 +3507,10 @@
     "h": 1590,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "24",
-    "format": "35mm",
-    "stock": "Portraits",
-    "camera": "Nikon F3 + 50mm f/1.8"
+    "order": "24"
   },
   {
     "id": "portraits--28",
@@ -3531,13 +3519,10 @@
     "h": 2400,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "28",
-    "format": "35mm",
-    "stock": "Portraits",
-    "camera": "Nikon F3 + 50mm f/1.8"
+    "order": "28"
   },
   {
     "id": "portraits--3",
@@ -3546,13 +3531,10 @@
     "h": 2400,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "3",
-    "format": "120",
-    "stock": "Portraits",
-    "camera": ""
+    "order": "3"
   },
   {
     "id": "portraits--31",
@@ -3561,13 +3543,10 @@
     "h": 2400,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "31",
-    "format": "35mm",
-    "stock": "Portraits",
-    "camera": "Nikon F3 + 50mm f/1.8"
+    "order": "31"
   },
   {
     "id": "portraits--4",
@@ -3576,13 +3555,10 @@
     "h": 2400,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "4",
-    "format": "120",
-    "stock": "Portraits",
-    "camera": ""
+    "order": "4"
   },
   {
     "id": "portraits--5",
@@ -3591,13 +3567,10 @@
     "h": 2400,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "5",
-    "format": "120",
-    "stock": "Portraits",
-    "camera": ""
+    "order": "5"
   },
   {
     "id": "portraits--7",
@@ -3606,13 +3579,10 @@
     "h": 1920,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "7",
-    "format": "120",
-    "stock": "Portraits",
-    "camera": ""
+    "order": "7"
   },
   {
     "id": "portraits--9",
@@ -3621,13 +3591,10 @@
     "h": 2400,
     "album": "portraits",
     "tags": [],
-    "medium": "film",
+    "medium": "digital",
     "title": "",
     "featured": false,
-    "order": "9",
-    "format": "120",
-    "stock": "Portraits",
-    "camera": ""
+    "order": "9"
   },
   {
     "id": "portraits--film-10",
@@ -3641,7 +3608,7 @@
     "featured": false,
     "order": "10",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3656,7 +3623,7 @@
     "featured": false,
     "order": "11",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3671,7 +3638,7 @@
     "featured": false,
     "order": "12",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3686,7 +3653,7 @@
     "featured": false,
     "order": "14",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3701,7 +3668,7 @@
     "featured": false,
     "order": "15",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3716,7 +3683,7 @@
     "featured": false,
     "order": "16",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3731,7 +3698,7 @@
     "featured": false,
     "order": "19",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3746,7 +3713,7 @@
     "featured": false,
     "order": "2",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3761,7 +3728,7 @@
     "featured": false,
     "order": "20",
     "format": "120",
-    "stock": "Portraits",
+    "stock": "",
     "camera": ""
   },
   {
@@ -3776,7 +3743,7 @@
     "featured": false,
     "order": "21",
     "format": "120",
-    "stock": "Portraits",
+    "stock": "",
     "camera": ""
   },
   {
@@ -3791,7 +3758,7 @@
     "featured": false,
     "order": "22",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3806,7 +3773,7 @@
     "featured": false,
     "order": "23",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3821,7 +3788,7 @@
     "featured": false,
     "order": "25",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3836,7 +3803,7 @@
     "featured": false,
     "order": "26",
     "format": "120",
-    "stock": "Portraits",
+    "stock": "",
     "camera": ""
   },
   {
@@ -3851,7 +3818,7 @@
     "featured": false,
     "order": "27",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3866,7 +3833,7 @@
     "featured": false,
     "order": "29",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3881,7 +3848,7 @@
     "featured": false,
     "order": "30",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3896,7 +3863,7 @@
     "featured": false,
     "order": "32",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3911,7 +3878,7 @@
     "featured": false,
     "order": "33",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3926,7 +3893,7 @@
     "featured": false,
     "order": "34",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3941,7 +3908,7 @@
     "featured": false,
     "order": "6",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3956,7 +3923,7 @@
     "featured": false,
     "order": "8",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
@@ -3971,7 +3938,7 @@
     "featured": false,
     "order": "cover",
     "format": "35mm",
-    "stock": "Portraits",
+    "stock": "",
     "camera": "Nikon F3 + 50mm f/1.8"
   }
 ]
