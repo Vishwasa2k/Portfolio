@@ -1,5 +1,11 @@
 [
   {
+    "slug": "architecture-and-space",
+    "title": "Architecture and Space",
+    "group": "photo",
+    "description": ""
+  },
+  {
     "slug": "automobiles",
     "title": "Automobiles",
     "group": "photo",
@@ -12,26 +18,8 @@
     "description": ""
   },
   {
-    "slug": "bw-film",
-    "title": "BW Film",
-    "group": "photo",
-    "description": ""
-  },
-  {
-    "slug": "campaigns",
-    "title": "Campaigns",
-    "group": "photo",
-    "description": ""
-  },
-  {
-    "slug": "cityscapes",
-    "title": "Cityscapes",
-    "group": "photo",
-    "description": ""
-  },
-  {
-    "slug": "colour-film",
-    "title": "Colour film",
+    "slug": "budapest",
+    "title": "Budapest",
     "group": "photo",
     "description": ""
   },
@@ -45,6 +33,24 @@
   {
     "slug": "italy",
     "title": "Italy",
+    "group": "photo",
+    "description": ""
+  },
+  {
+    "slug": "landscapes",
+    "title": "Landscapes",
+    "group": "photo",
+    "description": ""
+  },
+  {
+    "slug": "photowalks",
+    "title": "PhotoWalks",
+    "group": "photo",
+    "description": ""
+  },
+  {
+    "slug": "portraits",
+    "title": "Portraits",
     "group": "photo",
     "description": ""
   },
