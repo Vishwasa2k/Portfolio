@@ -44,7 +44,7 @@ const FILM_CAMERA = 'Nikon F3 + 50mm f/1.8'; // default camera for 35mm film; ed
 
 // A folder counts as film if it is called film/analog/35mm/120, or names a film stock.
 const FILM_WORD = /^(film|films|analog|analogue|35mm|120|medium[ -]?format)$/i;
-const STOCK_WORD = /(portra|ektar|gold|ultramax|colorplus|kodacolor|ektachrome|tri-?x|t-?max|double-?x|cinestill|velvia|provia|superia|fujicolor|c200|acros|ilford|hp5|fp4|delta|kentmere|agfa|apx|vista|lomo|rollei|foma)/i;
+const STOCK_WORD = /\b(portra|ektar|gold|ultramax|colorplus|kodacolor|ektachrome|tri-?x|t-?max|double-?x|cinestill|velvia|provia|superia|fujicolor|c200|acros|ilford|hp5|fp4|delta|kentmere|agfa|apx|vista|lomo|rollei|foma)\b/i; // whole words only, so 'Portraits' is not 'Portra'
 
 if (!fs.existsSync(IN)) {
   console.error(`Folder not found: ${IN}`);
@@ -175,7 +175,9 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
       const ratio = Math.max(e.w, e.h) / Math.min(e.w, e.h);
       Object.assign(e, { medium: 'film', format: ratio < 1.4 ? '120' : '35mm', stock: e.stock || stock, camera: e.camera ?? '' });
       if (!e.camera && e.format === '35mm') e.camera = FILM_CAMERA;
-    }
+    } else if (medium === 'digital' && e.medium === 'film') {
+      e.medium = 'digital'; delete e.format; delete e.stock; delete e.camera;
+    } else if (medium === 'film' && stock && !e.stock) e.stock = stock;
     skipped++;
     continue;
   }

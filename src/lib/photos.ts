@@ -51,7 +51,7 @@ export const isVideo = (p: Photo) => p.type === 'video' || !!p.video || !!p.embe
 export const isFilm = (p: Photo) => !isVideo(p) && p.medium === 'film';
 
 /** An item belongs to its primary album and to any album listed in tags. */
-const isCover = (p: Photo) => /--cover$/.test(p.id);
+const isCover = (p: Photo) => p.order === 'cover' || /--cover$/.test(p.id);
 const byName = (a: Photo, b: Photo) =>
   Number(isCover(b)) - Number(isCover(a)) ||
   (a.order ?? a.id).localeCompare(b.order ?? b.id, undefined, { numeric: true, sensitivity: 'base' });
@@ -74,7 +74,7 @@ export const albumsFor = (section: Section) =>
 
 /** Tile image: a file named "cover" in the album folder, else album.cover, else the first item. */
 export const coverFor = (album: Album) =>
-  photosInAlbum(album.slug).find((p) => /--cover$/.test(p.id)) ??
+  photosInAlbum(album.slug).find(isCover) ??
   photos.find((p) => p.id === album.cover) ?? photosInAlbum(album.slug)[0];
 
 export const mediumLabel = (p: Photo) =>
