@@ -183,7 +183,7 @@ dialog.lightbox::backdrop { background: var(--wall); }
 @media (max-width: 700px) { .lb-stage { inset: 64px 10px 72px; } .lb-nav { display: none; } }
 
 /* ---------- about ---------- */
-.about { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
+.about { display: grid; grid-template-columns: clamp(200px, 22vw, 320px) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
 .about:not(.has-portrait) { grid-template-columns: minmax(0, 1fr); max-width: 900px; }
 .about .portrait { padding: clamp(10px, 1.4vw, 20px); background: var(--mat); outline: 6px solid var(--frame); outline-offset: -6px; box-shadow: 0 20px 40px -20px rgba(0, 0, 0, .45); }
 .about h1 { font-size: clamp(44px, 7vw, 110px); margin-bottom: 28px; }
@@ -208,7 +208,7 @@ dialog.lightbox::backdrop { background: var(--wall); }
 .home .to-top { display: none; }
 
 @media (max-width: 820px) { .spec { display: none; } }
-@media (max-width: 760px) { .about { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .about { grid-template-columns: 1fr; } .about .portrait { width: min(260px, 70vw); } }
 @media (max-width: 700px) {
   .nav a { padding: 8px 12px; }
   .top { grid-template-columns: 1fr; } .brand, .clock { display: none; } .nav { justify-self: center; }
