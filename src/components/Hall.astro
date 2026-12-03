@@ -236,7 +236,18 @@ const data = JSON.stringify({ pool, home });
 
   /* start */
   let tp = performance.now();
-  const loop = (now: number) => { const dt = Math.min(.05, (now - tp) / 1000); tp = now; wallStep(dt); requestAnimationFrame(loop); };
+  /* the grain drifts with the cursor */
+  let mx = innerWidth / 2, my = innerHeight / 2, gx = 0, gy = 0;
+  addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; }, { passive: true });
+  function grainStep(dt: number) {
+    if (RM) return;
+    const tx = (mx - innerWidth / 2) * .08, ty = (my - innerHeight / 2) * .08, k = Math.min(1, dt * 5);
+    const nx = gx + (tx - gx) * k, ny = gy + (ty - gy) * k;
+    if (Math.abs(nx - gx) + Math.abs(ny - gy) < .05) return;
+    gx = nx; gy = ny;
+    hall.style.setProperty('--gx', gx.toFixed(1) + 'px'); hall.style.setProperty('--gy', gy.toFixed(1) + 'px');
+  }
+  const loop = (now: number) => { const dt = Math.min(.05, (now - tp) / 1000); tp = now; wallStep(dt); grainStep(dt); requestAnimationFrame(loop); };
   plan(); layout(); setAuto(!RM);
   new ResizeObserver(() => layout()).observe(hall);
   document.fonts?.ready.then(layout);
