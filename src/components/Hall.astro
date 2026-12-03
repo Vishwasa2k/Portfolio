@@ -111,9 +111,9 @@ const data = JSON.stringify({ pool, home });
 
   function layout() {
     const W = hall.clientWidth, H = hall.clientHeight; if (!W || !bays.length) return;
-    const fl = H * .86, T0 = hhead.offsetTop + hhead.offsetHeight + Math.max(20, H * .045), T1 = fl - Math.max(40, H * .065);
-    A = Math.max(170, Math.min(T1 - T0, W * .8)); const cy = T0 + (T1 - T0) / 2;
-    const F = Math.max(4, A * .014), M = A * .044, b = F + M, g = A * .04, G = A * .16;
+    const fl = H * .9, T0 = hhead.offsetTop + hhead.offsetHeight + Math.max(14, H * .025), T1 = fl - Math.max(34, H * .045);
+    A = Math.max(170, Math.min(T1 - T0, W * .85)); const cy = T0 + (T1 - T0) / 2;
+    const F = Math.max(3, A * .011), M = A * .022, b = F + M, g = A * .035, G = A * .15;
     hall.style.setProperty('--f', F + 'px'); hall.style.setProperty('--m', M + 'px');
     const wOf = (a: number, h: number) => a * (h - 2 * b) + 2 * b;
     type P = [number, number, number, number, number];
@@ -141,7 +141,7 @@ const data = JSON.stringify({ pool, home });
       }
       const lo = Math.max(...ps.map((r) => r[2] + r[4])), k = ps.length, lead = wall[ps[0][0]];
       const same = ps.every((r) => wall[r[0]].c === lead.c);
-      html += `<div class="plq" style="left:${x}px;top:${lo + A * .04}px"><b>${k > 1 ? 'Nos. ' + pad(no) + ' - ' + pad(no + k - 1) : 'No. ' + pad(no)}</b>${esc(k > 1 ? (same ? lead.c : '') : nameOf(lead))}</div>`;
+      html += `<div class="plq" style="left:${x}px;top:${lo + Math.max(10, A * .03)}px"><b>${k > 1 ? 'Nos. ' + pad(no) + ' - ' + pad(no + k - 1) : 'No. ' + pad(no)}</b>${esc(k > 1 ? (same ? lead.c : '') : nameOf(lead))}</div>`;
       no += k; x += bw + G;
     }
     const frac = setW > 1 ? off / setW : 0; setW = x; off = frac * setW;
