@@ -1,9 +1,17 @@
 ---
 import Base from '../layouts/Base.astro';
-import AlbumTiles from '../components/AlbumTiles.astro';
+import Hall from '../components/Hall.astro';
+import AlbumList from '../components/AlbumList.astro';
+import { albumsFor, photosInAlbum } from '../lib/photos';
 import site from '../data/site.json';
+
+const list = albumsFor('photo');
+const total = list.reduce((s, a) => s + photosInAlbum(a.slug).length, 0);
 ---
-<Base section="photo" description={`${site.name} - photography on film and digital.`}>
-  <h1 class="sr-only">{site.name} - Photography</h1>
-  <AlbumTiles section="photo" />
+<Base section="photo" home description={`${site.name} - photography on film and digital.`}>
+  <Hall />
+  <section class="band" id="albums">
+    <div class="bhead"><h2 class="huge disp">Albums</h2><span class="cap">{list.length} albums &middot; {total} frames</span></div>
+    <AlbumList section="photo" />
+  </section>
 </Base>

@@ -1,0 +1,245 @@
+---
+/* The home page wall: framed prints hung salon-style, drifting right to left. */
+import { albumsFor, photosInAlbum, photos, imageUrl, isFilm, isVideo } from '../lib/photos';
+import site from '../data/site.json';
+
+const isCover = (id: string, order?: string) => order === 'cover' || /--cover$/.test(id);
+const pool = albumsFor('photo').flatMap((a) =>
+  photosInAlbum(a.slug).filter((p) => !isVideo(p) && p.w && p.h).map((p) => ({
+    s: imageUrl(p.file), a: +(p.w / p.h).toFixed(3), t: p.title || '', c: a.title, u: a.slug,
+    f: isFilm(p) ? 1 : 0, k: isCover(p.id, p.order) ? 1 : 0,
+  })));
+/* A "Home" folder, if there is one, decides the wall on its own */
+const home = photos.filter((p) => p.album === 'home' && !isVideo(p) && p.w && p.h).map((p) => ({
+  s: imageUrl(p.file), a: +(p.w / p.h).toFixed(3), t: p.title || '', c: '', u: '', f: isFilm(p) ? 1 : 0, k: 0,
+}));
+const data = JSON.stringify({ pool, home });
+---
+<section class="hall" id="hall" aria-label="Exhibition wall. It drifts on its own; drag to move along it, click a print to open it.">
+  <div class="hhead" id="hhead">
+    <div><h1 class="title disp">{site.name}</h1><p class="sub cap">Selected photographs &middot; Film &amp; digital</p></div>
+    <dl class="spec">
+      <div><dt class="cap">Shot on</dt><dd>35mm, 120, digital</dd></div>
+      <div><dt class="cap">Based in</dt><dd>Bengaluru</dd></div>
+    </dl>
+  </div>
+  <div class="hang" id="hang"></div>
+  <div class="floor"></div>
+  <div class="hint glass" id="hint">Drag the wall, or let it drift</div>
+</section>
+
+<div class="dock glass" id="dock">
+  <button type="button" class="now" id="now" aria-label="Open this print"><i id="nowImg"></i><b id="nowT">On the wall</b><span id="nowC"></span></button>
+  <button type="button" id="pause" aria-label="Pause the wall"><svg viewBox="0 0 24 24" id="pico"><path d="M8 5v14M16 5v14" /></svg><span class="lbl" id="plbl">Pause</span></button>
+  <button type="button" id="rehang" aria-label="Rehang the wall"><svg viewBox="0 0 24 24"><path d="M3 7h3c4 0 6 10 10 10h5M3 17h3c1.6 0 2.8-1.6 4-3.6M14 9.6C15.2 8 16.4 7 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3" /></svg><span class="lbl">Rehang</span></button>
+</div>
+
+<div class="view" id="view" role="dialog" aria-modal="true" aria-label="Viewer">
+  <div class="bg" id="vbg"></div>
+  <div class="vstage">
+    <button class="side prev" id="vprev" aria-label="Previous print"><img alt="" /></button>
+    <div class="vmain"><img id="vimg" alt="" /></div>
+    <button class="side next" id="vnext" aria-label="Next print"><img alt="" /></button>
+  </div>
+  <div class="vbar">
+    <h2 class="disp" id="vt"></h2><p class="cap" id="vc"></p>
+    <div class="vctl glass"><button type="button" id="bprev">Previous</button><button type="button" class="x" id="bclose">Close</button><button type="button" id="bnext">Next</button><a id="valb" href="/">Album</a></div>
+  </div>
+</div>
+
+<script type="application/json" id="hall-data" set:html={data} />
+
+<script>
+  type Item = { s: string; a: number; t: string; c: string; u: string; f: number; k: number };
+  const $ = (s: string) => document.querySelector(s) as HTMLElement;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { pool, home } = JSON.parse($('#hall-data').textContent || '{}') as { pool: Item[]; home: Item[] };
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const nameOf = (p: Item) => p.t || p.c || 'Untitled';
+  const medium = (p: Item) => (p.f ? 'Film' : 'Digital');
+
+  /* film grain on the wall */
+  {
+    const c = document.createElement('canvas'); c.width = c.height = 160;
+    const x = c.getContext('2d')!, d = x.createImageData(160, 160);
+    for (let i = 0; i < d.data.length; i += 4) { const v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    x.putImageData(d, 0, 0); document.documentElement.style.setProperty('--grain', `url(${c.toDataURL()})`);
+  }
+
+  /* what goes on the wall: every album cover plus a few at random from each album */
+  function pick(): Item[] {
+    if (home.length) return shuffle([...home]);
+    const by = new Map<string, Item[]>();
+    pool.forEach((p) => { if (!by.has(p.u)) by.set(p.u, []); by.get(p.u)!.push(p); });
+    const per = Math.max(2, Math.min(4, Math.round(30 / Math.max(1, by.size))));
+    const out: Item[] = [];
+    by.forEach((list) => {
+      const cover = list.filter((p) => p.k).slice(0, 1);
+      out.push(...cover, ...shuffle(list.filter((p) => !p.k)).slice(0, per - cover.length));
+    });
+    return shuffle(out);
+  }
+
+  const hall = $('#hall'), hang = $('#hang'), hhead = $('#hhead'), hint = $('#hint');
+  let wall: Item[] = pick();
+  type Bay = { t: string; i: number[]; flip?: boolean };
+  let bays: Bay[] = [], items: { i: number; cx: number }[] = [];
+  let setW = 1, off = 0, vel = 0, spd = 0, auto = !RM, hov = -1, A = 400, nowI = -1, open = -1, hmoved = 0;
+  let hd: { x: number; t: number } | null = null;
+
+  function plan() {
+    const q = wall.map((_, i) => i), isL = (i: number) => wall[i].a >= .95;
+    const take = (pred: (i: number) => boolean) => { for (let k = 0; k < Math.min(q.length, 8); k++) if (pred(q[k])) return q.splice(k, 1)[0]; return -1; };
+    bays = []; let prev = '';
+    while (q.length) {
+      const r = Math.random(); let t = r < .34 ? 'one' : r < .55 ? 'stack' : r < .76 ? 'pair' : 'trio'; if (t === prev) t = 'one';
+      let b: Bay | null = null;
+      if (t === 'stack' || t === 'pair') {
+        const want = t === 'stack' ? isL : (i: number) => !isL(i), a = take(want);
+        if (a >= 0) { const c = take(want); if (c >= 0) b = { t, i: [a, c] }; else q.unshift(a); }
+      }
+      if (t === 'trio') {
+        const a = take((i) => !isL(i));
+        if (a >= 0) { const c = take(isL), d = c >= 0 ? take(isL) : -1; if (d >= 0) b = { t, i: [a, c, d], flip: Math.random() < .4 }; else { if (c >= 0) q.unshift(c); q.unshift(a); } }
+      }
+      if (!b) b = { t: 'one', i: [q.shift()!] };
+      bays.push(b); prev = b.t;
+    }
+  }
+
+  function layout() {
+    const W = hall.clientWidth, H = hall.clientHeight; if (!W || !bays.length) return;
+    const fl = H * .86, T0 = hhead.offsetTop + hhead.offsetHeight + Math.max(20, H * .045), T1 = fl - Math.max(40, H * .065);
+    A = Math.max(170, Math.min(T1 - T0, W * .8)); const cy = T0 + (T1 - T0) / 2;
+    const F = Math.max(4, A * .014), M = A * .044, b = F + M, g = A * .04, G = A * .16;
+    hall.style.setProperty('--f', F + 'px'); hall.style.setProperty('--m', M + 'px');
+    const wOf = (a: number, h: number) => a * (h - 2 * b) + 2 * b;
+    type P = [number, number, number, number, number];
+    const stack = (i1: number, i2: number, T: number) => {
+      const a1 = wall[i1].a, a2 = wall[i2].a, pw = (T - 4 * b - g) / (1 / a1 + 1 / a2), h1 = pw / a1 + 2 * b, h2 = pw / a2 + 2 * b;
+      return { w: pw + 2 * b, p: [[i1, 0, cy - T / 2, pw + 2 * b, h1], [i2, 0, cy - T / 2 + h1 + g, pw + 2 * b, h2]] as P[] };
+    };
+    items = []; let x = G / 2, html = '', no = 1;
+    for (const bay of bays) {
+      let ps: P[], bw: number;
+      if (bay.t === 'one') { const i = bay.i[0], a = wall[i].a, h = (a >= 1.15 ? .76 : a <= .9 ? .96 : .84) * A, w = wOf(a, h); ps = [[i, 0, cy - h / 2, w, h]]; bw = w; }
+      else if (bay.t === 'pair') { const h = .86 * A; let xx = 0; ps = bay.i.map((i) => { const w = wOf(wall[i].a, h), r: P = [i, xx, cy - h / 2, w, h]; xx += w + g; return r; }); bw = xx - g; }
+      else if (bay.t === 'stack') { const s = stack(bay.i[0], bay.i[1], .94 * A); ps = s.p; bw = s.w; }
+      else {
+        const T = .94 * A, i = bay.i[0], w0 = wOf(wall[i].a, T), s = stack(bay.i[1], bay.i[2], T);
+        ps = bay.flip ? [...s.p, [i, s.w + g, cy - T / 2, w0, T]] : [[i, 0, cy - T / 2, w0, T], ...s.p.map((r) => [r[0], w0 + g, r[2], r[3], r[4]] as P)];
+        bw = w0 + g + s.w;
+      }
+      const S = Math.max(bw * 1.3, A * .8);
+      html += `<div class="spot" style="left:${x + bw / 2 - S / 2}px;top:0;width:${S}px;height:${cy + A * .66}px"></div>`;
+      for (const [i, px, py, w, h] of ps) {
+        const p = wall[i];
+        html += `<figure class="pc${p.f ? ' oak' : ''}" data-i="${i}" role="button" aria-label="Open ${esc(nameOf(p))}" style="left:${x + px}px;top:${py}px;width:${w}px;height:${h}px"><div class="mat"><img src="${p.s}" alt="" loading="lazy" decoding="async" draggable="false"></div></figure>`;
+        items.push({ i, cx: x + px + w / 2 });
+      }
+      const lo = Math.max(...ps.map((r) => r[2] + r[4])), k = ps.length, lead = wall[ps[0][0]];
+      const same = ps.every((r) => wall[r[0]].c === lead.c);
+      html += `<div class="plq" style="left:${x}px;top:${lo + A * .04}px"><b>${k > 1 ? 'Nos. ' + pad(no) + ' - ' + pad(no + k - 1) : 'No. ' + pad(no)}</b>${esc(k > 1 ? (same ? lead.c : '') : nameOf(lead))}</div>`;
+      no += k; x += bw + G;
+    }
+    const frac = setW > 1 ? off / setW : 0; setW = x; off = frac * setW;
+    const copies = Math.ceil(W / setW) + 1; let out = '';
+    for (let j = 0; j < copies; j++) out += `<div class="set"${j ? ' aria-hidden="true" inert' : ''} style="left:${j * setW}px">${html}</div>`;
+    hang.innerHTML = out;
+    hang.querySelectorAll<HTMLElement>('.set:first-child .pc').forEach((el) => (el.tabIndex = 0));
+    hang.querySelectorAll<HTMLImageElement>('img').forEach((im) => { if (im.complete && im.naturalWidth) im.classList.add('in'); });
+    nowI = -1;
+  }
+  hang.addEventListener('load', (e) => (e.target as HTMLElement).classList?.add('in'), true);
+
+  function hover(i: number) {
+    const p = wall[i]; if (!p) return;
+    $('#nowImg').style.backgroundImage = `url("${p.s}")`;
+    $('#nowT').textContent = nameOf(p);
+    $('#nowC').textContent = [p.t ? p.c : '', medium(p), 'No. ' + pad(numberOf(i))].filter(Boolean).join(' · ');
+  }
+  const numberOf = (i: number) => items.findIndex((it) => it.i === i) + 1;
+
+  function wallStep(dt: number) {
+    if (!bays.length) return;
+    const target = auto && hov < 0 && !hd && open < 0 ? A * .065 : 0;
+    spd += (target - spd) * Math.min(1, dt * 2.2);
+    if (!hd) { off += (spd + vel) * dt; vel *= Math.exp(-dt * 2.6); if (Math.abs(vel) < 2) vel = 0; }
+    off = ((off % setW) + setW) % setW;
+    hang.style.transform = `translate3d(${-off}px,0,0)`;
+    let best = hov;
+    if (best < 0) { const c = (off + hall.clientWidth / 2) % setW; let d = 1e9; for (const it of items) { const dd = Math.abs(it.cx - c); if (dd < d) { d = dd; best = it.i; } } }
+    if (best !== nowI && best >= 0) { nowI = best; hover(best); }
+  }
+
+  /* drag, hover, wheel, keys */
+  hall.addEventListener('pointerdown', (e) => { if (e.button) return; hd = { x: e.clientX, t: performance.now() }; hmoved = 0; vel = 0; hall.setPointerCapture(e.pointerId); hint.classList.add('off'); });
+  hall.addEventListener('pointermove', (e) => {
+    if (!hd) { if (e.pointerType === 'mouse') { const el = (e.target as Element).closest?.('.pc') as HTMLElement | null; hov = el ? +el.dataset.i! : -1; } return; }
+    const now = performance.now(), dx = e.clientX - hd.x, dt = Math.max(8, now - hd.t) / 1000;
+    hd = { x: e.clientX, t: now }; hmoved += Math.abs(dx); if (hmoved > 6) hall.classList.add('drag');
+    off -= dx; vel = vel * .5 + (-dx / dt) * .5;
+  });
+  hall.addEventListener('pointerup', (e) => {
+    if (!hd) return; const age = performance.now() - hd.t; hd = null; hall.classList.remove('drag'); if (age > 90) vel = 0;
+    if (hmoved < 6) { vel = 0; const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.pc') as HTMLElement | null; if (el) show(+el.dataset.i!); }
+  });
+  hall.addEventListener('pointercancel', () => { hd = null; vel = 0; hall.classList.remove('drag'); });
+  hall.addEventListener('pointerleave', () => { hov = -1; });
+  hall.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); off += e.deltaX; vel = 0; hint.classList.add('off'); } }, { passive: false });
+  hang.addEventListener('keydown', (e) => { const t = e.target as HTMLElement; if (e.key === 'Enter' && t.classList.contains('pc')) show(+t.dataset.i!); });
+  hang.addEventListener('focusin', (e) => { const el = (e.target as Element).closest('.pc') as HTMLElement | null; if (!el) return; hov = +el.dataset.i!; off = el.offsetLeft + el.offsetWidth / 2 - hall.clientWidth / 2; vel = 0; });
+  hang.addEventListener('focusout', () => { hov = -1; });
+
+  const setAuto = (v: boolean) => {
+    auto = v; $('#plbl').textContent = v ? 'Pause' : 'Play';
+    $('#pause').setAttribute('aria-label', v ? 'Pause the wall' : 'Play the wall');
+    $('#pico').innerHTML = v ? '<path d="M8 5v14M16 5v14"/>' : '<path d="M7 5l12 7-12 7z"/>';
+  };
+  $('#pause').onclick = () => setAuto(!auto);
+  $('#rehang').onclick = () => {
+    hang.classList.add('out');
+    setTimeout(() => { wall = pick(); plan(); off = 0; layout(); hang.classList.remove('out'); }, RM ? 0 : 450);
+  };
+  $('#now').onclick = () => { if (nowI >= 0) show(nowI); };
+
+  /* viewer */
+  const view = $('#view'), vimg = $('#vimg') as HTMLImageElement, valb = $('#valb') as HTMLAnchorElement;
+  function show(i: number) {
+    open = i; const n = wall.length, p = wall[i], a = wall[(i - 1 + n) % n], b = wall[(i + 1) % n];
+    vimg.src = p.s; vimg.alt = nameOf(p); vimg.classList.toggle('oak', !!p.f);
+    ($('#vprev img') as HTMLImageElement).src = a.s; ($('#vnext img') as HTMLImageElement).src = b.s;
+    $('#vt').textContent = nameOf(p);
+    $('#vc').textContent = [p.t ? p.c : '', medium(p), 'No. ' + pad(numberOf(i)) + ' of ' + pad(n)].filter(Boolean).join(' · ');
+    valb.hidden = !p.u; valb.href = p.u ? `/albums/${p.u}` : '/'; valb.textContent = 'Open album';
+    view.classList.add('on'); hov = i; hover(i); $('#bclose').focus({ preventScroll: true });
+  }
+  function close() { if (!view.classList.contains('on')) return; view.classList.remove('on'); open = -1; hov = -1; }
+  const step = (d: number) => show((open + d + wall.length) % wall.length);
+  $('#bclose').onclick = close; $('#vbg').onclick = close;
+  $('#bnext').onclick = $('#vnext').onclick = () => step(1);
+  $('#bprev').onclick = $('#vprev').onclick = () => step(-1);
+  let sx = 0;
+  view.addEventListener('touchstart', (e) => { sx = e.changedTouches[0].clientX; }, { passive: true });
+  view.addEventListener('touchend', (e) => { const d = e.changedTouches[0].clientX - sx; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); }, { passive: true });
+  document.addEventListener('keydown', (e) => {
+    if (open >= 0) { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); return; }
+    if (e.target !== document.body) return;
+    const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) vel = d * A * 3;
+  });
+
+  /* the dock only shows while the wall is on screen */
+  const dock = $('#dock');
+  new IntersectionObserver(([en]) => dock.classList.toggle('away', !en.isIntersecting), { threshold: .35 }).observe(hall);
+
+  /* start */
+  let tp = performance.now();
+  const loop = (now: number) => { const dt = Math.min(.05, (now - tp) / 1000); tp = now; wallStep(dt); requestAnimationFrame(loop); };
+  plan(); layout(); setAuto(!RM);
+  new ResizeObserver(() => layout()).observe(hall);
+  document.fonts?.ready.then(layout);
+  requestAnimationFrame(loop);
+  setTimeout(() => hint.classList.add('off'), 5000);
+</script>

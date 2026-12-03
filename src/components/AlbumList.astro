@@ -1,0 +1,46 @@
+---
+import { albumsFor, coverFor, photosInAlbum, imageUrl, isFilm, isVideo, type Section } from '../lib/photos';
+
+interface Props { section: Section; }
+const { section } = Astro.props;
+const list = albumsFor(section).map((a) => {
+  const items = photosInAlbum(a.slug);
+  const film = items.filter(isFilm).length;
+  const videos = items.filter(isVideo).length;
+  const cover = coverFor(a);
+  const noun = section === 'design' ? (items.length === 1 ? 'work' : 'works') : 'frames';
+  const note = film === items.length && film ? 'All on film' : film ? `${film} on film` : videos && section === 'photo' ? `${videos} video` : a.subtitle ?? '';
+  return { a, count: items.length, noun, note, cover: cover ? imageUrl(cover.file) : '' };
+});
+---
+<div class="idx">
+  {list.map(({ a, count, noun, note, cover }, i) =>
+    count ? (
+      <a class="row" href={`/albums/${a.slug}`} data-cover={cover}>
+        <span class="n">{String(i + 1).padStart(2, '0')}</span>
+        <span class="t">{a.title}</span>
+        <span class="c">{note}</span>
+        <span class="y">{count} {noun}</span>
+      </a>
+    ) : (
+      <div class="row soon">
+        <span class="n">{String(i + 1).padStart(2, '0')}</span>
+        <span class="t">{a.title}</span>
+        <span class="c">{a.subtitle ?? ''}</span>
+        <span class="y">Coming soon</span>
+      </div>
+    )
+  )}
+</div>
+<div class="peek" id="peek" aria-hidden="true"></div>
+
+<script>
+  const peek = document.getElementById('peek');
+  if (peek && matchMedia('(hover: hover)').matches) {
+    document.querySelectorAll<HTMLElement>('.row[data-cover]').forEach((r) => {
+      r.addEventListener('mouseenter', () => { if (!r.dataset.cover) return; peek.style.backgroundImage = `url("${r.dataset.cover}")`; peek.classList.add('on'); });
+      r.addEventListener('mouseleave', () => peek.classList.remove('on'));
+    });
+    addEventListener('pointermove', (e) => { peek.style.left = e.clientX + 'px'; peek.style.top = e.clientY + 'px'; }, { passive: true });
+  }
+</script>

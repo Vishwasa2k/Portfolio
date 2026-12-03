@@ -19,10 +19,10 @@ const backHref = section === 'design' ? '/design' : '/';
 const backLabel = section === 'design' ? 'Design & Motion' : 'Photography';
 ---
 <Base title={album.title} description={album.description || album.subtitle} section={section}>
-  <article class="album">
+  <article class="page album">
     <header class="album-head">
       <a class="back mono" href={backHref}>&larr; {backLabel}</a>
-      <h1>{album.title}</h1>
+      <h1 class="disp"><span class="fit">{album.title}</span></h1>
       {(album.description || album.subtitle) && <p class="lede">{album.description || album.subtitle}</p>}
       <div class="album-meta">
         <span class="mono">
@@ -37,7 +37,7 @@ const backLabel = section === 'design' ? 'Design & Motion' : 'Photography';
 
     {next && next.slug !== album.slug && (
       <nav class="next-album" aria-label="Next album">
-        <span class="mono">Next album</span>
+        <span class="cap">Next album</span>
         <a href={`/albums/${next.slug}`}>{next.title} &rarr;</a>
       </nav>
     )}

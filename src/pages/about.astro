@@ -13,17 +13,20 @@ const links = [
 ].filter(Boolean) as { label: string; value: string; href: string }[];
 ---
 <Base title="About" section="about">
-  <div class:list={['about', { 'has-portrait': !!portrait }]}>
-    {portrait && <img src={portrait} alt={site.name} draggable="false" />}
-    <div>
-      <h1>Hi, I'm<br />{site.name.split(' ')[0]}.</h1>
-      {paragraphs.map((p, i) => <p class={i === 0 ? 'lede' : ''}>{p}</p>)}
-      <div class="about-links">
-        {links.map((l) => (
-          <a href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noopener">
-            <span>{l.label}</span><span class="mono">{l.value}</span>
-          </a>
-        ))}
+  <div class="page">
+    <div class:list={['about', { 'has-portrait': !!portrait }]}>
+      {portrait && <div class="portrait"><img src={portrait} alt={site.name} draggable="false" /></div>}
+      <div>
+        <h1 class="disp">Hi, I'm<br />{site.name.split(' ')[0]}.</h1>
+        {paragraphs.map((p, i) => <p class={i === 0 ? 'lede' : ''}>{p}</p>)}
+        <div class="facts">
+          {links.map((l) => (
+            <a href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noopener">
+              <span>{l.label}</span><span>{l.value}</span>
+            </a>
+          ))}
+          <div><span>Based in</span><span>Bengaluru, India</span></div>
+        </div>
       </div>
     </div>
   </div>

@@ -2,8 +2,8 @@
 import '../styles/global.css';
 import site from '../data/site.json';
 
-interface Props { title?: string; description?: string; section?: 'photo' | 'design' | 'about'; }
-const { title, description = site.tagline, section } = Astro.props;
+interface Props { title?: string; description?: string; section?: 'photo' | 'design' | 'about'; home?: boolean; }
+const { title, description = site.tagline, section, home = false } = Astro.props;
 const pageTitle = title ? `${title} - ${site.name}` : `${site.name} - Photography`;
 const s = site as Record<string, string>;
 ---
@@ -16,30 +16,33 @@ const s = site as Record<string, string>;
     <meta name="description" content={description} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta name="theme-color" content="#f3f0ea" />
+    <meta name="theme-color" content="#e8e3d9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1b19" media="(prefers-color-scheme: dark)" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Fraunces:opsz,wght@9..144,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   </head>
-  <body>
-    <header class="site-head">
-      <a href="/" class="wordmark">{site.name}<span class="dot" aria-hidden="true"></span></a>
-      <nav class="nav" aria-label="Main">
-        <a href="/" aria-current={section === 'photo' ? 'page' : undefined}>Photography</a>
-        <a href="/design" aria-current={section === 'design' ? 'page' : undefined}>Design &amp; Motion</a>
-        <a href="/about" aria-current={section === 'about' ? 'page' : undefined}>About</a>
+  <body class:list={{ home }}>
+    <header class="top">
+      <a class="brand" href="/">{site.name}</a>
+      <nav class="nav glass" aria-label="Main">
+        <a href="/" aria-current={section === 'photo' ? 'page' : undefined}>Photography</a><a href="/design" aria-current={section === 'design' ? 'page' : undefined}>Design &amp; Motion</a><a href="/about" aria-current={section === 'about' ? 'page' : undefined}>About</a>
       </nav>
+      <div class="clock cap">Bengaluru <b id="time">--:--</b></div>
     </header>
 
     <main><slot /></main>
 
-    <footer class="site-foot mono">
-      <span>&copy; {new Date().getFullYear()} {site.name}</span>
-      <span>
-        {s.instagram && <a href={s.instagram} target="_blank" rel="noopener">Instagram</a>}
-        {s.instagram && s.email && <> &nbsp;/&nbsp; </>}
-        {s.email && <a href={`mailto:${s.email}`}>Email</a>}
-      </span>
+    <footer class="foot">
+      <div class="row2">
+        <span>&copy; {new Date().getFullYear()} {site.name}</span>
+        <span>
+          {s.instagram && <a href={s.instagram} target="_blank" rel="noopener">Instagram</a>}
+          {s.instagram && s.email && <> &nbsp;/&nbsp; </>}
+          {s.email && <a href={`mailto:${s.email}`}>Email</a>}
+        </span>
+      </div>
+      <p class="big disp" aria-hidden="true"><span class="fit">{site.name}</span></p>
     </footer>
 
     <button class="to-top" id="to-top" type="button" aria-label="Back to top">
@@ -47,6 +50,20 @@ const s = site as Record<string, string>;
     </button>
 
     <script>
+      // Bengaluru clock
+      const time = document.getElementById('time');
+      const tick = () => { if (time) time.textContent = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }).format(new Date()); };
+      tick(); setInterval(tick, 15000);
+
+      // Big headings that fill their row exactly
+      const fitAll = () => document.querySelectorAll<HTMLElement>('.fit').forEach((f) => {
+        const box = f.parentElement!; const w = box.clientWidth * .985;
+        box.style.fontSize = '100px';
+        const fw = f.getBoundingClientRect().width;
+        if (fw) box.style.fontSize = Math.min(360, (100 * w) / fw) + 'px';
+      });
+      fitAll(); document.fonts?.ready.then(fitAll); addEventListener('resize', fitAll);
+
       const top = document.getElementById('to-top')!;
       const onScroll = () => top.classList.toggle('show', scrollY > 600);
       addEventListener('scroll', onScroll, { passive: true }); onScroll();
@@ -54,7 +71,7 @@ const s = site as Record<string, string>;
 
       // Discourage saving photos: no right-click menu or dragging on images and videos
       const isMedia = (t: EventTarget | null) =>
-        t instanceof Element && !!t.closest('img, video, .item, .lb-stage, .tile');
+        t instanceof Element && !!t.closest('img, video, .item, .lb-stage, .pc, .hall, .vmain, .portrait');
       document.addEventListener('contextmenu', (e) => { if (isMedia(e.target)) e.preventDefault(); });
       document.addEventListener('dragstart', (e) => { if (isMedia(e.target)) e.preventDefault(); });
     </script>

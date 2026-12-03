@@ -10,7 +10,7 @@ const digitalCount = stills.length - filmCount;
 const hasBoth = filmCount > 0 && digitalCount > 0;
 ---
 {showFilter && hasBoth && (
-  <div class="filter" role="group" aria-label="Filter by medium">
+  <div class="filter glass" role="group" aria-label="Filter by medium">
     <button type="button" data-filter="all" aria-pressed="true">All<span class="count">{photos.length}</span></button>
     <button type="button" data-filter="film" aria-pressed="false">Film<span class="count">{filmCount}</span></button>
     <button type="button" data-filter="digital" aria-pressed="false">Digital<span class="count">{digitalCount}</span></button>
@@ -109,6 +109,7 @@ const hasBoth = filmCount > 0 && digitalCount > 0;
     const v = visible();
     current = v.indexOf(el);
     stage.replaceChildren(media(el));
+    stage.dataset.medium = el.dataset.medium ?? '';
     lbCount.textContent = `${current + 1} / ${v.length}`;
     dlg.querySelectorAll<HTMLElement>('.lb-nav').forEach((b) => { b.hidden = v.length < 2; });
 
