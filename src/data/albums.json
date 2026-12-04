@@ -12,8 +12,8 @@
     "description": ""
   },
   {
-    "slug": "portraits",
-    "title": "Portraits",
+    "slug": "aviation",
+    "title": "Aviation",
     "group": "photo",
     "description": ""
   },
@@ -49,30 +49,27 @@
     "description": ""
   },
   {
-    "slug": "aviation",
-    "title": "Aviation",
+    "slug": "portraits",
+    "title": "Portraits",
     "group": "photo",
     "description": ""
   },
   {
-    "slug": "graphic-design",
-    "title": "Graphic Design",
+    "slug": "design-formula-student",
+    "title": "Formula Student",
     "group": "design",
-    "subtitle": "Posters, identity, layouts",
     "description": ""
   },
   {
-    "slug": "videos",
-    "title": "Videos",
+    "slug": "swiftronics",
+    "title": "Swiftronics",
     "group": "design",
-    "subtitle": "Edits, reels, logo animations",
     "description": ""
   },
   {
-    "slug": "3d-renders",
-    "title": "3D Renders",
+    "slug": "team-inferno",
+    "title": "Team Inferno",
     "group": "design",
-    "subtitle": "Blender",
     "description": ""
   }
 ]
