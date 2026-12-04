@@ -3942,18 +3942,6 @@
     "camera": "Nikon F3 + 50mm f/1.8"
   },
   {
-    "id": "design-formula-student--cfs-unveil-teaser",
-    "type": "video",
-    "file": "design-formula-student/cfs-unveil-teaser-thumb.jpg",
-    "w": 1600,
-    "h": 900,
-    "album": "design-formula-student",
-    "tags": [],
-    "title": "CFS Unveil Teaser",
-    "order": "cfs unveil teaser",
-    "video": "design-formula-student/cfs-unveil-teaser.mp4"
-  },
-  {
     "id": "design-formula-student--cover",
     "file": "design-formula-student/cover.jpg",
     "w": 2400,
@@ -4146,18 +4134,6 @@
     "order": "02 cfs car reveal poster"
   },
   {
-    "id": "design-formula-student--03-cfs-unveil-teaser",
-    "file": "design-formula-student/03-cfs-unveil-teaser.jpg",
-    "w": 1920,
-    "h": 1080,
-    "album": "design-formula-student",
-    "tags": [],
-    "medium": "digital",
-    "title": "",
-    "featured": false,
-    "order": "03 cfs unveil teaser"
-  },
-  {
     "id": "design-formula-student--05-cfs-design-reveal-poster",
     "file": "design-formula-student/05-cfs-design-reveal-poster.jpg",
     "w": 1697,
@@ -4168,18 +4144,6 @@
     "title": "",
     "featured": false,
     "order": "05 cfs design reveal poster"
-  },
-  {
-    "id": "swiftronics--01-swiftronic-vega-launch-film-jpg",
-    "file": "swiftronics/01-swiftronic-vega-launch-film-jpg.jpg",
-    "w": 1920,
-    "h": 1080,
-    "album": "swiftronics",
-    "tags": [],
-    "medium": "digital",
-    "title": "",
-    "featured": false,
-    "order": "01 swiftronic vega launch film.jpg"
   },
   {
     "id": "design-formula-student--01-freja-2024",
@@ -4216,5 +4180,17 @@
     "title": "Swiftronic VEGA Launch Film",
     "order": "01 swiftronic vega launch film",
     "embed": "https://youtu.be/b6y_t3GSmpI"
+  },
+  {
+    "id": "design-formula-student--03-cfs-unveil-teaser",
+    "type": "video",
+    "file": "design-formula-student/03-cfs-unveil-teaser-thumb.jpg",
+    "w": 1600,
+    "h": 900,
+    "album": "design-formula-student",
+    "tags": [],
+    "title": "CFS Unveil Teaser",
+    "order": "03 cfs unveil teaser",
+    "video": "design-formula-student/03-cfs-unveil-teaser.mp4"
   }
 ]
