@@ -1,12 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import AlbumList from '../components/AlbumList.astro';
+import DesignReel from '../components/DesignReel.astro';
 import site from '../data/site.json';
 ---
 <Base title="Design & Motion" section="design" description={`${site.name} - graphic design, video and 3D renders.`}>
-  <div class="page">
+  <div class="page dm-page">
     <h1 class="page-title disp"><span class="fit">Design &amp; Motion</span></h1>
-    <p class="intro">Graphic design, edits and 3D renders - the work that happens after the shutter.</p>
-    <AlbumList section="design" />
   </div>
+  <DesignReel />
+  <section class="band" id="projects">
+    <div class="bhead"><h2 class="huge disp">Projects</h2></div>
+    <AlbumList section="design" />
+  </section>
 </Base>

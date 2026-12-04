@@ -1,0 +1,204 @@
+---
+/* Design & Motion summary: every piece from every project on one 3D reel, filterable by project. */
+import { albumsFor, photosInAlbum, imageUrl, embedUrl, isVideo } from '../lib/photos';
+
+const DESC: [RegExp, string][] = [
+  [/formula/i, 'Renders, posters and car-reveal films for Chalmers Formula Student.'],
+  [/swiftronic/i, 'Client project: product renders and launch film for the Swiftronic VEGA electric motorcycle.'],
+  [/inferno/i, 'Logo animations for Team Inferno, Shell Eco-marathon.'],
+];
+const projects = albumsFor('design')
+  .map((a) => ({ a, list: photosInAlbum(a.slug) }))
+  .filter(({ list }) => list.length)
+  .map(({ a, list }) => ({
+    slug: a.slug, title: a.title,
+    desc: a.description || a.subtitle || DESC.find(([re]) => re.test(a.title))?.[1] || '',
+    items: list.map((p) => {
+      const thumb = p.file && !p.file.endsWith('.svg') ? imageUrl(p.file) : '';
+      return {
+        t: p.title || '', a: +(p.w / p.h).toFixed(3) || 1.78,
+        k: p.embed ? 'link' : p.video ? 'video' : 'image',
+        s: thumb, v: p.video ? imageUrl(p.video) : '', e: p.embed ? embedUrl(p.embed) : '',
+      };
+    }),
+  }));
+const data = JSON.stringify(projects);
+const total = projects.reduce((s, p) => s + p.items.length, 0);
+---
+<section class="dm" aria-label="Design and motion reel">
+  <div class="wbar">
+    <div class="chips glass" id="chips" role="group" aria-label="Filter by project"></div>
+    <span class="wtip" id="wtip">Drag or swipe the reel. Videos play when they reach the middle.</span>
+  </div>
+  <div class="reel" id="reel"><div class="track" id="track"></div></div>
+  <div class="wfoot">
+    <span class="cnt" id="wn"></span>
+    <div><h2 class="disp" id="wt"></h2><p id="wc"></p></div>
+    <div class="arr glass">
+      <button type="button" id="wprev" aria-label="Previous piece"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg></button>
+      <button type="button" id="wnext" aria-label="Next piece"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg></button>
+    </div>
+  </div>
+</section>
+
+<dialog class="lightbox" id="dmbox" aria-label="Viewer">
+  <div class="lb-top"><span id="dm-count"></span>
+    <button class="lb-btn" id="dm-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+  </div>
+  <button class="lb-btn lb-nav lb-prev" id="dm-prev" type="button" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8" /></svg></button>
+  <button class="lb-btn lb-nav lb-next" id="dm-next" type="button" aria-label="Next"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8" /></svg></button>
+  <div class="lb-stage" id="dm-stage"></div>
+  <div class="lb-cap" id="dm-cap"></div>
+</dialog>
+
+<script type="application/json" id="dm-data" set:html={data} data-total={total} />
+
+<script>
+  type Item = { t: string; a: number; k: 'image' | 'video' | 'link'; s: string; v: string; e: string; c?: string; slug?: string };
+  type Proj = { slug: string; title: string; desc: string; items: Item[] };
+  const $ = (s: string) => document.getElementById(s) as HTMLElement;
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const projects: Proj[] = JSON.parse($('dm-data').textContent || '[]');
+  projects.forEach((p) => p.items.forEach((it) => { it.c = p.title; it.slug = p.slug; }));
+  const all = projects.flatMap((p) => p.items);
+  const TIP = 'Drag or swipe the reel. Videos play when they reach the middle.';
+  const PLAY = '<svg viewBox="0 0 12 12"><path d="M3 1.5v9l7.5-4.5z"/></svg>';
+  const reel = $('reel'), track = $('track');
+  let filter = 'All', list: Item[] = [], cards: { el: HTMLElement; m: HTMLImageElement | HTMLVideoElement; it: Item; w: number; on?: boolean }[] = [];
+  let pos = 0, vel = 0, target: number | null = null, drag: { x: number } | null = null, moved = 0, centres: number[] = [], last = -1, open = -1;
+
+  function chips() {
+    const box = $('chips');
+    box.innerHTML = ['All', ...projects.map((p) => p.title)].map((c) =>
+      `<button type="button" data-c="${c}" aria-pressed="${c === filter}">${c}<small>${c === 'All' ? all.length : projects.find((p) => p.title === c)!.items.length}</small></button>`).join('');
+    box.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.onclick = () => { filter = b.dataset.c!; pos = 0; target = null; build(); }));
+    $('wtip').textContent = projects.find((p) => p.title === filter)?.desc || TIP;
+  }
+
+  /* each card keeps its own shape: posters stay tall, films stay wide */
+  function size() {
+    const H = reel.clientHeight; if (!H) return;
+    const ch = Math.min(H * .86, 600), maxW = Math.min(innerWidth * .8, ch * 1.78);
+    let x = 0;
+    centres = cards.map((c, i) => {
+      const a = Math.max(.6, Math.min(1.78, c.it.a));
+      let w = ch * a, h = ch; if (w > maxW) { w = maxW; h = w / a; }
+      c.w = w; c.el.style.width = w + 'px'; c.el.style.height = h + 'px';
+      c.el.style.left = -w / 2 + 'px'; c.el.style.top = -h / 2 + 'px';
+      if (i) x += (cards[i - 1].w / 2 + w / 2) * .78;
+      return x;
+    });
+  }
+
+  function build() {
+    chips();
+    list = filter === 'All' ? all : all.filter((it) => it.c === filter);
+    track.innerHTML = ''; last = -1;
+    cards = list.map((it, i) => {
+      const el = document.createElement('div');
+      el.className = 'card'; el.dataset.i = String(i); el.tabIndex = 0; el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', 'Open ' + (it.t || it.c));
+      let m: HTMLImageElement | HTMLVideoElement;
+      if (it.k === 'video') {
+        const v = document.createElement('video');
+        v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none'; v.disablePictureInPicture = true;
+        if (it.s) v.poster = it.s;
+        m = v;
+      } else {
+        const im = document.createElement('img');
+        im.alt = ''; im.draggable = false; im.decoding = 'async'; im.loading = 'lazy'; im.src = it.s;
+        m = im;
+      }
+      el.append(m);
+      if (it.k !== 'image') { const tag = document.createElement('span'); tag.className = 'tag glass'; tag.innerHTML = PLAY + (it.k === 'link' ? 'Film' : 'Video'); el.append(tag); }
+      track.append(el);
+      return { el, m, it, w: 0 };
+    });
+    size();
+  }
+
+  const go = (i: number) => { if (cards.length) target = Math.max(0, Math.min(cards.length - 1, i)); };
+  const centreAt = (p: number) => { const i = Math.floor(p), f = p - i; const a = centres[Math.max(0, Math.min(centres.length - 1, i))] ?? 0, b = centres[Math.max(0, Math.min(centres.length - 1, i + 1))] ?? a; return a + (b - a) * f; };
+
+  function step() {
+    if (cards.length) {
+      const max = cards.length - 1;
+      if (!drag) {
+        if (target != null) { pos += (target - pos) * .14; if (Math.abs(target - pos) < .003) { pos = target; target = null; } }
+        else { pos += vel; vel *= .9; if (Math.abs(vel) < .01) { vel = 0; pos += (Math.round(pos) - pos) * .15; } }
+      }
+      if (pos < 0) { pos *= .85; vel = 0; } if (pos > max) { pos = max + (pos - max) * .85; vel = 0; }
+      const base = centreAt(Math.max(0, Math.min(max, pos)));
+      cards.forEach((c, i) => {
+        const d = i - pos, ad = Math.abs(d);
+        if (ad > 4.5) { if (c.on !== false) { c.el.style.visibility = 'hidden'; c.on = false; } if (c.m instanceof HTMLVideoElement && !c.m.paused) c.m.pause(); return; }
+        if (c.on !== true) { c.el.style.visibility = ''; c.on = true; }
+        const raw = centres[i] - base, k = ad <= 1 ? 1 : (1 + .6 * (ad - 1)) / ad, r = Math.max(-1, Math.min(1, d));
+        c.el.style.transform = `translate3d(${raw * k}px,0,${-ad * 170}px) rotateY(${-r * 26}deg)`;
+        c.el.style.zIndex = String(100 - Math.round(ad * 10));
+        c.el.style.filter = ad < .5 ? '' : `brightness(${(1 - Math.min(ad, 3) * .13).toFixed(2)})`;
+        if (c.m instanceof HTMLVideoElement) {
+          const v = c.m;
+          if (ad < 2.5 && !v.src) { v.src = c.it.s ? c.it.v : c.it.v + '#t=1'; v.preload = 'metadata'; }
+          if (ad < .5 && open < 0 && !RM && v.paused) v.play().catch(() => {});
+          if ((ad >= .5 || open >= 0) && !v.paused) v.pause();
+        }
+      });
+      const ci = Math.max(0, Math.min(max, Math.round(pos)));
+      if (ci !== last) {
+        last = ci; const it = list[ci];
+        $('wt').textContent = it.t || it.c!;
+        $('wc').textContent = [it.t ? it.c : '', it.k === 'image' ? '' : it.k === 'link' ? 'Film' : 'Video'].filter(Boolean).join(' · ') + (it.k === 'image' ? '' : ' · click to play');
+        $('wn').textContent = String(ci + 1).padStart(2, '0') + ' / ' + String(list.length).padStart(2, '0');
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  reel.addEventListener('pointerdown', (e) => { drag = { x: e.clientX }; moved = 0; vel = 0; target = null; reel.setPointerCapture(e.pointerId); reel.classList.add('drag'); });
+  reel.addEventListener('pointermove', (e) => { if (!drag) return; const dx = e.clientX - drag.x; drag.x = e.clientX; moved += Math.abs(dx); const g = (cards[Math.round(pos)]?.w || 400) * .78; pos -= dx / g; vel = -dx / g; });
+  reel.addEventListener('pointerup', (e) => {
+    if (!drag) return; drag = null; reel.classList.remove('drag');
+    if (moved < 6) { const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.card') as HTMLElement | null; if (el) { const i = +el.dataset.i!; Math.abs(i - pos) < .5 ? show(i) : go(i); } }
+  });
+  reel.addEventListener('pointercancel', () => { drag = null; reel.classList.remove('drag'); });
+  reel.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); vel = e.deltaX / 900; target = null; } }, { passive: false });
+  track.addEventListener('keydown', (e) => { const t = e.target as HTMLElement; if (e.key === 'Enter' && t.classList.contains('card')) show(+t.dataset.i!); });
+  $('wprev').onclick = () => go(Math.round(pos) - 1);
+  $('wnext').onclick = () => go(Math.round(pos) + 1);
+  new ResizeObserver(() => size()).observe(reel);
+
+  /* viewer: photos large, videos and films with sound */
+  const box = $('dmbox') as HTMLDialogElement, stage = $('dm-stage');
+  function show(i: number) {
+    open = i; const it = list[i];
+    let m: HTMLElement;
+    if (it.k === 'link') {
+      const f = document.createElement('iframe');
+      f.src = it.e; f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.className = 'lb-embed';
+      f.style.aspectRatio = '16 / 9'; m = f;
+    } else if (it.k === 'video') {
+      const v = document.createElement('video');
+      v.src = it.v; if (it.s) v.poster = it.s; v.controls = true; v.autoplay = true; v.playsInline = true;
+      v.setAttribute('controlsList', 'nodownload'); v.disablePictureInPicture = true; m = v;
+    } else { const im = document.createElement('img'); im.src = it.s; im.alt = it.t || it.c!; im.draggable = false; m = im; }
+    stage.replaceChildren(m);
+    $('dm-count').textContent = `${i + 1} / ${list.length}`;
+    $('dm-cap').textContent = [it.t, it.c].filter(Boolean).join('  |  ');
+    if (!box.open) box.showModal();
+  }
+  const move = (d: number) => { const i = (open + d + list.length) % list.length; go(i); show(i); };
+  $('dm-close').onclick = () => box.close();
+  $('dm-prev').onclick = () => move(-1);
+  $('dm-next').onclick = () => move(1);
+  box.addEventListener('close', () => { stage.replaceChildren(); open = -1; });
+  box.addEventListener('click', (e) => { if (e.target === box || e.target === stage) box.close(); });
+  document.addEventListener('keydown', (e) => {
+    if (box.open) { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); return; }
+    if (e.target !== document.body) return;
+    if (e.key === 'ArrowLeft') go(Math.round(pos) - 1); if (e.key === 'ArrowRight') go(Math.round(pos) + 1);
+  });
+
+  build();
+  requestAnimationFrame(step);
+</script>
