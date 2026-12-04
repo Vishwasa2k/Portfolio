@@ -183,7 +183,7 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
   }
 
   if (kind !== 'image') {
-    const entry = { id, type: 'video', file: PLACEHOLDER, w: 1600, h: 900, album: slug, tags: [], title: titleCase(path.parse(file).name), order };
+    const entry = { id, type: 'video', file: PLACEHOLDER, w: 1600, h: 900, album: slug, tags: [], title: titleCase(path.parse(file).name.replace(/^\d+[\s._-]*/, '')), order };
     if (kind === 'video') {
       entry.video = `${slug}/${name}${path.extname(file).toLowerCase()}`;
       fs.mkdirSync(path.join(OUT, slug), { recursive: true });
