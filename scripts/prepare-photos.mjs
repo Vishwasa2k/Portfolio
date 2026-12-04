@@ -167,6 +167,12 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
   const id = `${slug}--${name}`;
   scanned.add(id);
   const order = path.parse(file).name.toLowerCase();
+  // A photo that has since become a video's or link's thumbnail (or the other way round) is redone from scratch
+  const prev = existing.has(id) ? manifest.find((p) => p.id === id) : null;
+  if (prev && (kind !== 'image') !== (prev.type === 'video' || !!prev.video || !!prev.embed)) {
+    manifest.splice(manifest.indexOf(prev), 1);
+    existing.delete(id);
+  }
   if (existing.has(id)) {
     // Already on the site. If its folder now says film, update the entry (no re-upload needed).
     const e = manifest.find((p) => p.id === id);
@@ -190,7 +196,7 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
       fs.copyFileSync(file, path.join(OUT, entry.video));
     } else {
       const text = fs.readFileSync(file, 'utf8');
-      const url = (text.match(/^URL=(.+)$/m)?.[1] ?? text.match(/<string>(https?:[^<]+)<\/string>/)?.[1] ?? '').trim();
+      const url = (text.match(/^URL=(.+)$/m)?.[1] ?? text.match(/<string>(https?:[^<]+)<\/string>/)?.[1] ?? text.match(/https?:\/\/\S+/)?.[0] ?? '').trim();
       if (!url) { console.warn(`!!  no link found in ${file}`); continue; }
       entry.embed = url;
       const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
