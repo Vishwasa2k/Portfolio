@@ -8,6 +8,8 @@ const stills = photos.filter((p) => !isVideo(p));
 const filmCount = stills.filter(isFilm).length;
 const digitalCount = stills.length - filmCount;
 const hasBoth = filmCount > 0 && digitalCount > 0;
+/* a video without its own thumbnail image shows a frame of itself instead */
+const noThumb = (p: Photo) => !p.file || p.file.endsWith('.svg');
 ---
 {showFilter && hasBoth && (
   <div class="filter glass" role="group" aria-label="Filter by medium">
@@ -35,7 +37,11 @@ const hasBoth = filmCount > 0 && digitalCount > 0;
         data-label={mediumLabel(p)}
       >
         <button type="button" aria-label={`${video ? 'Play' : 'Enlarge'} ${p.title || (video ? 'video' : 'photo')}`}>
-          <img src={imageUrl(p.file)} width={p.w} height={p.h} alt={p.title ?? ''} loading="lazy" decoding="async" draggable="false" />
+          <span class="pic">
+            {p.video && noThumb(p)
+              ? <video class="still" src={`${imageUrl(p.video)}#t=1`} width={p.w} height={p.h} muted playsinline preload="metadata" disablepictureinpicture />
+              : <img src={imageUrl(p.file)} width={p.w} height={p.h} alt={p.title ?? ''} loading="lazy" decoding="async" draggable="false" />}
+          </span>
           {isFilm(p) && <span class="badge">{mediumLabel(p)}</span>}
           {video && (
             <span class="play" aria-hidden="true">
@@ -140,7 +146,40 @@ const hasBoth = filmCount > 0 && digitalCount > 0;
     show(v[(current + dir + v.length) % v.length]);
   }
 
-  items.forEach((el) => el.querySelector('button')?.addEventListener('click', () => { show(el); dlg.showModal(); }));
+  /* video previews: still in the grid, muted loop on hover (or when in view on touch screens), full with sound on click */
+  const previews = new Map<HTMLElement, HTMLVideoElement>();
+  function preview(el: HTMLElement, on: boolean) {
+    const src = el.dataset.video; if (!src) return;
+    let v = previews.get(el);
+    if (!v && !on) return;
+    if (!v) {
+      const still = el.querySelector<HTMLVideoElement>('video.still');
+      v = still ?? document.createElement('video');
+      if (!still) { v.className = 'pv'; v.src = src; v.preload = 'auto'; el.querySelector('.pic')!.append(v); }
+      v.muted = true; v.loop = true; v.playsInline = true; v.disablePictureInPicture = true;
+      previews.set(el, v);
+    }
+    el.classList.toggle('previewing', on);
+    if (on) { if (v.classList.contains('still')) v.currentTime = 0; v.play().catch(() => {}); }
+    else { v.pause(); if (v.classList.contains('still')) v.currentTime = Math.min(1, (v.duration || 3) / 3); }
+  }
+  /* stills: show the frame at 1 second (or a third of the way in for very short clips) */
+  document.querySelectorAll<HTMLVideoElement>('#gallery video.still').forEach((v) => {
+    const seek = () => { if (v.paused && v.duration) v.currentTime = Math.min(1, v.duration / 3); };
+    if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
+  });
+  const videoItems = items.filter((el) => el.dataset.video);
+  if (matchMedia('(hover: hover)').matches) {
+    videoItems.forEach((el) => {
+      el.addEventListener('mouseenter', () => preview(el, true));
+      el.addEventListener('mouseleave', () => { preview(el, false); const v = previews.get(el); if (v && !v.classList.contains('still')) v.currentTime = 0; });
+    });
+  } else if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver((es) => es.forEach((en) => preview(en.target as HTMLElement, en.isIntersecting)), { threshold: .6 });
+    videoItems.forEach((el) => io.observe(el));
+  }
+
+  items.forEach((el) => el.querySelector('button')?.addEventListener('click', () => { previews.forEach((_, k) => preview(k, false)); show(el); dlg.showModal(); }));
   dlg.addEventListener('close', () => stage.replaceChildren());
   dlg.querySelector('.lb-close')?.addEventListener('click', () => dlg.close());
   dlg.querySelector('.lb-prev')?.addEventListener('click', () => step(-1));
