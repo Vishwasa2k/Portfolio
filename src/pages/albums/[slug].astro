@@ -33,7 +33,7 @@ const backLabel = section === 'design' ? 'Design & Motion' : 'Photography';
       </div>
     </header>
 
-    <Gallery photos={list} />
+    <Gallery photos={list} wide={section === 'design'} />
 
     {next && next.slug !== album.slug && (
       <nav class="next-album" aria-label="Next album">

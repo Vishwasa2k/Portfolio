@@ -1,8 +1,8 @@
 ---
 import { imageUrl, mediumLabel, captionFor, isVideo, isFilm, embedUrl, type Photo } from '../lib/photos';
 
-interface Props { photos: Photo[]; showFilter?: boolean; }
-const { photos, showFilter = true } = Astro.props;
+interface Props { photos: Photo[]; showFilter?: boolean; wide?: boolean; }
+const { photos, showFilter = true, wide = false } = Astro.props;
 
 const stills = photos.filter((p) => !isVideo(p));
 const filmCount = stills.filter(isFilm).length;
@@ -19,7 +19,7 @@ const noThumb = (p: Photo) => !p.file || p.file.endsWith('.svg');
   </div>
 )}
 
-<div class="gallery" id="gallery">
+<div class:list={['gallery', { wide }]} id="gallery">
   {photos.map((p) => {
     const ar = p.w / p.h;
     const video = isVideo(p);
