@@ -169,7 +169,10 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
   const order = path.parse(file).name.toLowerCase();
   // A photo that has since become a video's or link's thumbnail (or the other way round) is redone from scratch
   const prev = existing.has(id) ? manifest.find((p) => p.id === id) : null;
-  if (prev && (kind !== 'image') !== (prev.type === 'video' || !!prev.video || !!prev.embed)) {
+  const prevIsMedia = !!prev && (prev.type === 'video' || !!prev.video || !!prev.embed);
+  // ...and so is a video or link that has just been given its own thumbnail image
+  const newThumb = prevIsMedia && kind !== 'image' && poster && !/-thumb\.jpg$/.test(prev.file);
+  if (prev && ((kind !== 'image') !== prevIsMedia || newThumb)) {
     manifest.splice(manifest.indexOf(prev), 1);
     existing.delete(id);
   }
@@ -204,6 +207,7 @@ for (const { folder, file, segs, medium, stock, kind, group, poster } of jobs) {
     }
     if (poster) {
       entry.file = `${slug}/${name}-thumb.jpg`;
+      fs.mkdirSync(path.join(OUT, slug), { recursive: true });
       const info = await sharp(poster).rotate()
         .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
         .jpeg({ quality: QUALITY, mozjpeg: true }).toFile(path.join(OUT, entry.file));
